@@ -2307,7 +2307,9 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
     StateSetter? updateSheet,
   }) async {
     if (!_isGroupChatAdmin || _changingRoomLock ||
-        nextLocked == _groupChatLocked) return;
+        nextLocked == _groupChatLocked) {
+      return;
+    }
     void refreshSheet() {
       if (sheetContext?.mounted == true && updateSheet != null) {
         updateSheet(() {});
@@ -3886,8 +3888,6 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
                 )),
               ]),
             ),
-          ),
-        ),
           ),
         ),
       );
