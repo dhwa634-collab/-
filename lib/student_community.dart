@@ -3890,6 +3890,7 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
             ),
           ),
         ),
+        ),
       );
     } catch (error) {
       if (mounted) {
