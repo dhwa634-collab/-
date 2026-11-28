@@ -4028,16 +4028,24 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
               r['hidden_at'] == null &&
               !_blockedUserIds.contains(r['user_id'].toString())).toList();
             if (rows.length != _lastMessageCount) {
-              final hadPreviousMessages = _lastMessageCount > 0;
+              final previousMessageCount = _lastMessageCount;
               _lastMessageCount = rows.length;
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (!scroll.hasClients) return;
-                final distanceFromBottom = scroll.position.maxScrollExtent - scroll.offset;
-                if (!hadPreviousMessages || distanceFromBottom <= 120) {
-                  scroll.animateTo(scroll.position.maxScrollExtent,
-                    duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
-                }
-              });
+              // Only follow newly arriving messages; never jump the list upward
+              // when an existing message is deleted.
+              if (rows.length > previousMessageCount) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!scroll.hasClients) return;
+                  final distanceFromBottom =
+                      scroll.position.maxScrollExtent - scroll.offset;
+                  if (previousMessageCount == 0 || distanceFromBottom <= 120) {
+                    scroll.animateTo(
+                      scroll.position.maxScrollExtent,
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                    );
+                  }
+                });
+              }
             }
             if (rows.isEmpty) return const Center(child: Text('ابدأ المحادثة برسالة مفيدة 🌟'));
             final profileIds = rows.map((r) => r['user_id'].toString()).toSet().toList()..sort();
@@ -4115,6 +4123,7 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
                       : colors.onPrimary.withValues(alpha: 0.78);
 
                   return AnimatedOpacity(
+                    key: ValueKey<String>('group-message-${row['id']}'),
                     opacity: _deletingGroupMessageIds.contains(row['id'].toString()) ? 0 : 1,
                     duration: const Duration(milliseconds: 360),
                     child: AnimatedSlide(
