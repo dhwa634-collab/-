@@ -2320,7 +2320,7 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
         'set_group_chat_locked',
         params: {'p_locked': nextLocked},
       );
-      if (result != true && result != nextLocked) {
+      if (result != nextLocked) {
         throw Exception('لم يؤكد الخادم تغيير حالة الغرفة.');
       }
       if (!mounted) return;
