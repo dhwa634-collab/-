@@ -3317,13 +3317,43 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
     final targetUser = target?['user_id']?.toString();
     final targetName = targetUser == null ? 'رسالة سابقة' : (profiles?[targetUser]?['display_name']?.toString() ?? 'طالب');
     final preview = target == null ? 'تم الرد على رسالة سابقة' : targetType == 'video' ? 'مقطع فيديو' : targetType == 'voice' ? 'رسالة صوتية' : targetType == 'image' ? 'صورة' : (target['body']?.toString().trim().isNotEmpty == true ? target['body'].toString().trim() : 'رسالة');
-    return Container(width: double.infinity, margin: const EdgeInsets.only(bottom: 7), padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-      decoration: BoxDecoration(color: (mine ? Colors.black : colors.primary).withValues(alpha: .10), borderRadius: BorderRadius.circular(10), border: Border(right: BorderSide(color: colors.primary, width: 3))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(targetName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: mine ? Colors.white : colors.primary)),
-        const SizedBox(height: 2),
-        Text(preview, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: mine ? Colors.white70 : colors.onSurfaceVariant)),
-      ]),
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 250),
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      decoration: BoxDecoration(
+        color: (mine ? Colors.black : colors.primary).withValues(alpha: .10),
+        borderRadius: BorderRadius.circular(9),
+        border: Border(
+          right: BorderSide(color: colors.primary, width: 3),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            targetName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+              color: mine ? Colors.white : colors.primary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            preview,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11,
+              color: mine ? Colors.white70 : colors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
     );
   }
   Future<void> _messageActions(Map<String, dynamic> row) async {
