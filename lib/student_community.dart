@@ -1606,9 +1606,14 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
         appBar: AppBar(
           backgroundColor: dark ? const Color(0xFF142B46) : colors.surface,
           foregroundColor: dark ? Colors.white : colors.onSurface,
+          centerTitle: false,
+          titleSpacing: 0,
+          toolbarHeight: 88,
           leading: AnimatedSwitcher(duration: const Duration(milliseconds: 240), switchInCurve: Curves.easeOutCubic, switchOutCurve: Curves.easeInCubic, transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: ScaleTransition(scale: Tween<double>(begin: 0.94, end: 1).animate(animation), child: child)), child: _dmSelectionMode ? IconButton(key: const ValueKey('dm-selection-close'), onPressed: () => setState(() => _selectedDmIds.clear()), icon: const Icon(Icons.close_rounded)) : const SizedBox(key: ValueKey('dm-selection-leading-empty'), width: 48)),
           actions: [AnimatedSwitcher(duration: const Duration(milliseconds: 240), switchInCurve: Curves.easeOutCubic, switchOutCurve: Curves.easeInCubic, transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: SlideTransition(position: Tween<Offset>(begin: const Offset(0.08, 0), end: Offset.zero).animate(animation), child: child)), child: _dmSelectionMode ? KeyedSubtree(key: const ValueKey('dm-selection-toolbar'), child: _dmSelectionToolbar(colors)) : const SizedBox(key: ValueKey('dm-selection-actions-empty'), width: 1))],
-          title: AnimatedSwitcher(duration: const Duration(milliseconds: 240), switchInCurve: Curves.easeOutCubic, switchOutCurve: Curves.easeInCubic, transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: SlideTransition(position: Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero).animate(animation), child: child)), child: _dmSelectionMode ? Text('تم تحديد ${_selectedDmIds.length} رسالة', key: const ValueKey('dm-selection-title')) : Row(key: const ValueKey('dm-chat-title'),
+          title: AnimatedSwitcher(duration: const Duration(milliseconds: 240), switchInCurve: Curves.easeOutCubic, switchOutCurve: Curves.easeInCubic, transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: SlideTransition(position: Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero).animate(animation), child: child)), child: _dmSelectionMode ? Text('تم تحديد ${_selectedDmIds.length} رسالة', key: const ValueKey('dm-selection-title')) : Align(
+            alignment: Alignment.centerRight,
+            child: Row(key: const ValueKey('dm-chat-title'),
             children: [
               InkWell(
                 customBorder: const CircleBorder(),
@@ -1701,6 +1706,7 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
                 ),
               ),
             ],
+          ),
           ),
         ),
         ),
