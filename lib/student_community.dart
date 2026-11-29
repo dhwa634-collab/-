@@ -4145,6 +4145,9 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
                           : null;
                   final isDeveloper = profile?['is_developer'] == true ||
                       (mine && _isVerifiedDeveloper(currentUser));
+                  final wasRepliedTo = mine && rows.any((candidate) =>
+                      candidate['reply_to_id']?.toString() == row['id']?.toString() &&
+                      candidate['user_id']?.toString() != row['user_id']?.toString());
                   final bubbleTextColor = dark || !mine
                       ? colors.onSurface
                       : colors.onPrimary;
@@ -4244,7 +4247,7 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
                               maxWidth: MediaQuery.sizeOf(context).width * 0.72,
                             ),
                             margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-                            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             decoration: BoxDecoration(
                               color: dark
                                   ? colors.surfaceContainerHigh
@@ -4282,7 +4285,7 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
-                                          fontSize: 13,
+                                          fontSize: 12.5,
                                           height: 1.2,
                                           letterSpacing: 0.1,
                                           fontWeight: FontWeight.w900,
@@ -4307,6 +4310,22 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
                                     ],
                                   ],
                                 ),
+                                if (wasRepliedTo)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 2, bottom: 4),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.reply_rounded, size: 12,
+                                          color: colors.primary.withValues(alpha: .95)),
+                                        const SizedBox(width: 4),
+                                        Text('تم الرد على رسالتك',
+                                          style: TextStyle(fontSize: 9.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: colors.primary)),
+                                      ],
+                                    ),
+                                  ),
                                 if (row['reply_to_id'] != null)
                                   _buildGroupReplyQuote(row, rows, profiles.data, colors, mine),
                                 const SizedBox(height: 7),
@@ -4358,8 +4377,8 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
                                             ? 'تم إخفاء رسالة لمخالفتها إرشادات الأمان.'
                                             : (row['body'] ?? '').toString()),
                                     style: TextStyle(
-                                      fontSize: sticker ? 28 : 14,
-                                      height: 1.35,
+                                      fontSize: sticker ? 27 : 13.5,
+                                      height: 1.32,
                                       color: bubbleTextColor,
                                     ),
                                   ),
@@ -4501,11 +4520,6 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
                       clipBehavior: Clip.antiAlias,
                       child: Stack(
                         children: [
-                          Positioned.fill(
-                            child: IgnorePointer(
-                              child: CustomPaint(painter: _StudyChatWallpaperPainter(dark: dark)),
-                            ),
-                          ),
                           Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
