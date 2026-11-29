@@ -881,7 +881,35 @@ class _StudentPublicProfileScreenState extends State<StudentPublicProfileScreen>
   }
   @override Widget build(BuildContext context){final av=p?['avatar_url']?.toString();final own=_db.auth.currentUser?.id==widget.userId;
     return Directionality(textDirection:TextDirection.rtl,child:Scaffold(appBar:AppBar(title:const Text('ملف الطالب')),body:loading?const Center(child:CircularProgressIndicator()):p==null?const Center(child:Text('الملف غير متاح.')):ListView(padding:const EdgeInsets.all(17),children:[
-      Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(borderRadius:BorderRadius.circular(24),gradient:const LinearGradient(begin:Alignment.topRight,end:Alignment.bottomLeft,colors:[Color(0xFF071421),Color(0xFF17436D),Color(0xFF0B2339)])),child:Column(children:[StudentAvatar(radius:48,name:(p!['display_name']??'طالب').toString(),imageUrl:av),const SizedBox(height:12),Row(mainAxisAlignment:MainAxisAlignment.center,children:[Flexible(child:Text(p!['display_name']?.toString()??'طالب',style:const TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w900))),if(p!['is_developer']==true)...[const SizedBox(width:6),const _DeveloperBadge(onPrimary:true)]]),const SizedBox(height:6),Text('@${p!['username']??'—'}',style:const TextStyle(color:Colors.white)),const SizedBox(height:12),Wrap(spacing:7,children:[_profileChip(context,Icons.school,p!['stage']?.toString()??'طالب'),_profileChip(context,Icons.workspace_premium,p!['badge']?.toString()??'طالب'),_profileChip(context,Icons.quiz,'النقاط: —')]) ])),
+      Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(borderRadius:BorderRadius.circular(24),gradient:const LinearGradient(begin:Alignment.topRight,end:Alignment.bottomLeft,colors:[Color(0xFF071421),Color(0xFF17436D),Color(0xFF0B2339)])),child:Column(children:[
+        GestureDetector(
+          onTap: av == null || !av.startsWith('http') ? null : () => showDialog<void>(
+            context: context,
+            builder: (dialogContext) => Dialog(
+              backgroundColor: Colors.black,
+              insetPadding: const EdgeInsets.all(18),
+              child: Stack(
+                children: [
+                  InteractiveViewer(
+                    minScale: 0.7,
+                    maxScale: 4,
+                    child: Image.network(av, fit: BoxFit.contain),
+                  ),
+                  Positioned(
+                    top: 4,
+                    left: 4,
+                    child: IconButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      icon: const Icon(Icons.close_rounded, color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          child: StudentAvatar(radius:48,name:(p!['display_name']??'طالب').toString(),imageUrl:av),
+        ),
+        const SizedBox(height:12),Row(mainAxisAlignment:MainAxisAlignment.center,children:[Flexible(child:Text(p!['display_name']?.toString()??'طالب',style:const TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w900))),if(p!['is_developer']==true)...[const SizedBox(width:6),const _DeveloperBadge(onPrimary:true)]]),const SizedBox(height:6),Text('@${p!['username']??'—'}',style:const TextStyle(color:Colors.white)),const SizedBox(height:12),Wrap(spacing:7,children:[_profileChip(context,Icons.school,p!['stage']?.toString()??'طالب'),_profileChip(context,Icons.workspace_premium,p!['badge']?.toString()??'طالب'),_profileChip(context,Icons.quiz,'النقاط: —')]) ])),
       const SizedBox(height:13),Card(color:const Color(0xFF112B45),elevation:0,child:Padding(padding:const EdgeInsets.all(17),child:Text((p!['bio']?.toString().trim().isNotEmpty??false)?p!['bio'].toString():'لم يضف نبذة شخصية بعد.',style:const TextStyle(color:Colors.white,height:1.6)))),
       if(!own)...[if(blockedByThem)const Padding(padding:EdgeInsets.only(bottom:10),child:Text('هذا الطالب فعّل الحظر بينكما، لذلك المراسلة غير متاحة حالياً.',style:TextStyle(color:Color(0xFFFFC56B)))),Row(children:[Expanded(child:FilledButton.icon(onPressed:blocked||blockBusy?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>StudentDirectMessageScreen(otherUserId:widget.userId,otherName:p!['display_name']?.toString()??'طالب',otherAvatar:av))),icon:const Icon(Icons.chat_bubble_outline),label:const Text('مراسلة'))),const SizedBox(width:8),OutlinedButton.icon(onPressed:blockBusy?null:toggleBlock,icon:blockBusy?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):Icon(blockedByMe?Icons.lock_open_rounded:Icons.block),label:Text(blockedByMe?'إلغاء الحظر':'حظر'))])],
     ])));
@@ -1209,7 +1237,68 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
   Future<void> markIncomingAsRead()async{final user=me;if(user==null)return;try{await _db.rpc('mark_direct_messages_read',params:{'p_sender_id':widget.otherUserId});}catch(error){debugPrint('Mark private messages read failed: $error');}}
   void _toggleDmSelection(Map<String,dynamic> row){final id=row['id']?.toString();if(id==null||id.startsWith('local-'))return;setState((){if(_selectedDmIds.remove(id)){_selectedDmRows.remove(id);}else{_selectedDmIds.add(id);_selectedDmRows[id]=Map<String,dynamic>.from(row);}});}
   Future<void> _copySelectedDm() async {final text=_selectedDmIds.map((id)=>(_selectedDmRows[id]?['body']??'').toString()).where((v)=>v.trim().isNotEmpty&&!v.startsWith('[[')).join('\n');if(text.isEmpty)return;await Clipboard.setData(ClipboardData(text:text));if(mounted){setState(()=>_selectedDmIds.clear());_selectedDmRows.clear();ScaffoldMessenger.of(context).showSnackBar( SnackBar(content:BrandedNoticeContent(child: Text('تم نسخ الرسائل المحددة.'))));}}
-  Future<void> _deleteSelectedDm() async {final ids=_selectedDmIds.where((id)=>_selectedDmRows[id]?['sender_id']==me).toList();if(ids.isEmpty){setState(()=>_selectedDmIds.clear());_selectedDmRows.clear();return;}final ok=await showDialog<bool>(context:context,builder:(ctx)=>Directionality(textDirection:TextDirection.rtl,child:AlertDialog(title:BrandedDialogTitle(title: const Text('حذف الرسائل المحددة؟')),content:Text('سيتم حذف ${ids.length} رسالة.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('حذف'))])));if(ok!=true)return;setState(()=>_deletingMessageIds.addAll(ids));await Future<void>.delayed(const Duration(milliseconds:360));try{await _db.from('direct_messages').delete().inFilter('id',ids).eq('sender_id',me!);if(!mounted)return;setState(()=>_selectedDmIds.clear());_selectedDmRows.clear();ScaffoldMessenger.of(context).showSnackBar( SnackBar(content:BrandedNoticeContent(child: Text('تم حذف الرسائل المحددة.'))));}catch(e){if(mounted){setState(()=>_deletingMessageIds.removeAll(ids));ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:BrandedNoticeContent(child: Text('تعذر حذف الرسائل: $e'))));}}}
+  Future<void> _deleteSelectedDm() async {
+    final ids = _selectedDmIds
+        .where((id) => _selectedDmRows[id]?['sender_id'] == me)
+        .toList();
+    if (ids.isEmpty) {
+      setState(() => _selectedDmIds.clear());
+      _selectedDmRows.clear();
+      inputFocus.unfocus();
+      return;
+    }
+
+    inputFocus.unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: BrandedDialogTitle(title: const Text('حذف الرسائل المحددة؟')),
+          content: Text('سيتم حذف ${ids.length} رسالة.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف')),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    inputFocus.unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (ok != true) return;
+
+    setState(() => _deletingMessageIds.addAll(ids));
+    await Future<void>.delayed(const Duration(milliseconds: 360));
+    try {
+      await _db.from('direct_messages').delete().inFilter('id', ids).eq('sender_id', me!);
+      if (!mounted) return;
+      setState(() {
+        _selectedDmIds.clear();
+        _deletingMessageIds.removeAll(ids);
+      });
+      _selectedDmRows.clear();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          inputFocus.unfocus();
+          FocusManager.instance.primaryFocus?.unfocus();
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: BrandedNoticeContent(child: Text('تم حذف الرسائل المحددة.'))),
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _deletingMessageIds.removeAll(ids));
+        inputFocus.unfocus();
+        FocusManager.instance.primaryFocus?.unfocus();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: BrandedNoticeContent(child: Text('تعذر حذف الرسائل: $e'))),
+        );
+      }
+    }
+  }
   Future<void> _editSelectedDm() async {if(!_canEditSelectedDm)return;_beginDmEdit(_selectedDmRows[_selectedDmIds.first]!);}
   Future<void> _showDmReactionPicker(Map<String,dynamic> row) async {final id=row['id']?.toString(),user=me;if(id==null||user==null||id.startsWith('local-'))return;final emoji=await showModalBottomSheet<String>(context:context,builder:(ctx)=>Directionality(textDirection:TextDirection.rtl,child:SafeArea(child:Padding(padding:const EdgeInsets.all(18),child:Wrap(alignment:WrapAlignment.center,spacing:12,children:['❤️','👍','😂','🔥','💙','👏','🌟','🥰'].map((e)=>InkWell(onTap:()=>Navigator.pop(ctx,e),child:Padding(padding:const EdgeInsets.all(8),child:Text(e,style:const TextStyle(fontSize:30))))).toList())))));if(emoji==null||!mounted)return;try{final old=await _db.from('direct_message_reactions').select('id,emoji').eq('direct_message_id',id).eq('user_id',user).maybeSingle();if(old?['emoji']==emoji){await _db.from('direct_message_reactions').delete().eq('id',old!['id']).eq('user_id',user);}else{await _db.from('direct_message_reactions').upsert({'direct_message_id':id,'user_id':user,'emoji':emoji},onConflict:'direct_message_id,user_id');}}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:BrandedNoticeContent(child: Text('تعذر تسجيل التفاعل: $e'))));}}
   Widget _buildDmReactions(String id,ColorScheme colors){final list=_dmReactions[id]??const [];if(list.isEmpty)return const SizedBox.shrink();final counts=<String,int>{};final mine=<String>{};for(final r in list){final e=r['emoji']?.toString()??'';if(e.isEmpty)continue;counts[e]=(counts[e]??0)+1;if(r['user_id']==me)mine.add(e);}return Padding(padding:const EdgeInsets.only(top:5),child:Wrap(spacing:5,children:counts.entries.map((e)=>InkWell(onTap:()async{final user=me;if(user==null)return;try{final old=await _db.from('direct_message_reactions').select('id,emoji').eq('direct_message_id',id).eq('user_id',user).maybeSingle();if(old?['emoji']==e.key){await _db.from('direct_message_reactions').delete().eq('id',old!['id']).eq('user_id',user);}else{await _db.from('direct_message_reactions').upsert({'direct_message_id':id,'user_id':user,'emoji':e.key},onConflict:'direct_message_id,user_id');}}catch(err){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:BrandedNoticeContent(child: Text('تعذر تحديث التفاعل: $err'))));}},child:Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:3),decoration:BoxDecoration(color:mine.contains(e.key)?colors.primaryContainer:colors.surfaceContainerHighest,borderRadius:BorderRadius.circular(15)),child:Text('${e.key} ${e.value}',style:TextStyle(color:colors.onSurface,fontSize:12))))).toList()));}
@@ -1761,10 +1850,17 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
                     controller: _scrollController,
                     padding: const EdgeInsets.all(14),
                     itemCount: items.length,
+                    findChildIndexCallback: (key) {
+                      if (key is! ValueKey<String>) return null;
+                      final index = items.indexWhere((row) =>
+                        'dm-message-${row['_render_id'] ?? row['id']}' == key.value);
+                      return index < 0 ? null : index;
+                    },
                     itemBuilder: (context, index) {
                       final row = items[index];
                       final mine = row['sender_id'] == me;
                       return AnimatedOpacity(
+                        key: ValueKey('dm-message-${row['_render_id'] ?? row['id']}'),
                         opacity: _deletingMessageIds.contains(row['id'].toString()) ? 0 : 1,
                         duration: const Duration(milliseconds: 360),
                         child: AnimatedSlide(
