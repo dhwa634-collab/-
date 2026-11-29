@@ -1714,10 +1714,6 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
                     itemBuilder: (context, index) {
                       final row = items[index];
                       final mine = row['sender_id'] == me;
-                      final senderName = _participantNames[
-                              row['sender_id']?.toString()] ??
-                          (mine ? 'حسابي' : _resolvedOtherName);
-
                       return AnimatedOpacity(
                         opacity: _deletingMessageIds.contains(row['id'].toString()) ? 0 : 1,
                         duration: const Duration(milliseconds: 360),
@@ -1760,12 +1756,14 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
                               ),
                               decoration: BoxDecoration(
                                 color: dark
-                                    ? colors.surfaceContainerHigh
+                                    ? (mine
+                                        ? colors.primary.withValues(alpha: 0.24)
+                                        : colors.surfaceContainerHigh)
                                     : (mine ? colors.primary : colors.surfaceContainerHigh),
                                 border: Border.all(
-                                  color: dark || !mine
-                                      ? colors.outlineVariant.withValues(alpha: 0.48)
-                                      : colors.primary.withValues(alpha: 0.35),
+                                  color: mine
+                                      ? colors.primary.withValues(alpha: dark ? 0.62 : 0.35)
+                                      : colors.outlineVariant.withValues(alpha: 0.48),
                                   width: 0.7,
                                 ),
                                 borderRadius: BorderRadius.only(
@@ -1786,31 +1784,6 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: dark || !mine
-                                          ? colors.primary.withValues(alpha: 0.10)
-                                          : colors.onPrimary.withValues(alpha: 0.13),
-                                      borderRadius: BorderRadius.circular(9),
-                                      border: Border.all(
-                                        color: dark || !mine
-                                            ? colors.primary.withValues(alpha: 0.20)
-                                            : colors.onPrimary.withValues(alpha: 0.22),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      senderName,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        height: 1.1,
-                                        letterSpacing: 0.15,
-                                        fontWeight: FontWeight.w900,
-                                        color: dark || !mine ? colors.primary : colors.onPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 7),
                                   Row(
                                     mainAxisSize: MainAxisSize.min,
                                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -4248,8 +4221,8 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
                             constraints: BoxConstraints(
                               maxWidth: MediaQuery.sizeOf(context).width * 0.72,
                             ),
-                            margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            margin: const EdgeInsets.symmetric(vertical: 3, horizontal: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
                             decoration: BoxDecoration(
                               color: dark
                                   ? colors.surfaceContainerHigh
@@ -4379,8 +4352,8 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
                                             ? 'تم إخفاء رسالة لمخالفتها إرشادات الأمان.'
                                             : (row['body'] ?? '').toString()),
                                     style: TextStyle(
-                                      fontSize: sticker ? 27 : 16,
-                                      height: 1.3,
+                                      fontSize: sticker ? 26 : 15.5,
+                                      height: 1.28,
                                       color: bubbleTextColor,
                                     ),
                                   ),
