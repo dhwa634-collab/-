@@ -458,8 +458,8 @@ class _StudentFirstRunSetupState extends State<StudentFirstRunSetup> {
     if (!await _ensureGoogleAccount()) return;
     if (!mounted) return;
     final name = _nameController.text.trim();
-    if (name.isEmpty || name.length > 40) {
-      _message('اكتب اسم العرض (من حرف إلى 40 حرفاً).');
+    if (name.isEmpty || name.length > 20) {
+      _message('اكتب اسم العرض (من حرف إلى 20 حرفاً).');
       return;
     }
     if (!_usernameFormatValid) {
@@ -542,7 +542,7 @@ class _StudentFirstRunSetupState extends State<StudentFirstRunSetup> {
       return;
     }
     if (_nameController.text.trim().isEmpty ||
-        _nameController.text.trim().length > 40 ||
+        _nameController.text.trim().length > 20 ||
         !_usernameFormatValid) {
       _goTo(0);
       _message('راجع الاسم واسم المستخدم قبل الحفظ.');
@@ -762,7 +762,7 @@ class _StudentFirstRunSetupState extends State<StudentFirstRunSetup> {
                 const _FieldCaption('اسم العرض'),
                 TextField(
                   controller: _nameController,
-                  maxLength: 40,
+                  maxLength: 20,
                   textCapitalization: TextCapitalization.words,
                   decoration: const InputDecoration(
                     hintText: 'اكتب اسمك الظاهر للطلاب',
