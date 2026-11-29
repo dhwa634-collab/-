@@ -3318,12 +3318,12 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
     final targetName = targetUser == null ? 'رسالة سابقة' : (profiles?[targetUser]?['display_name']?.toString() ?? 'طالب');
     final preview = target == null ? 'تم الرد على رسالة سابقة' : targetType == 'video' ? 'مقطع فيديو' : targetType == 'voice' ? 'رسالة صوتية' : targetType == 'image' ? 'صورة' : (target['body']?.toString().trim().isNotEmpty == true ? target['body'].toString().trim() : 'رسالة');
     return Container(
-      constraints: const BoxConstraints(maxWidth: 250),
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
       decoration: BoxDecoration(
         color: (mine ? Colors.black : colors.primary).withValues(alpha: .10),
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(8),
         border: Border(
           right: BorderSide(color: colors.primary, width: 3),
         ),
@@ -3337,18 +3337,20 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              height: 1.15,
               color: mine ? Colors.white : colors.primary,
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 3),
           Text(
             preview,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 13,
+              height: 1.2,
               color: mine ? Colors.white70 : colors.onSurfaceVariant,
             ),
           ),
@@ -4285,7 +4287,7 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
-                                          fontSize: 12.5,
+                                          fontSize: 14,
                                           height: 1.2,
                                           letterSpacing: 0.1,
                                           fontWeight: FontWeight.w900,
@@ -4377,8 +4379,8 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
                                             ? 'تم إخفاء رسالة لمخالفتها إرشادات الأمان.'
                                             : (row['body'] ?? '').toString()),
                                     style: TextStyle(
-                                      fontSize: sticker ? 27 : 13.5,
-                                      height: 1.32,
+                                      fontSize: sticker ? 27 : 16,
+                                      height: 1.3,
                                       color: bubbleTextColor,
                                     ),
                                   ),
