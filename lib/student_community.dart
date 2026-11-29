@@ -3318,14 +3318,14 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
     final targetName = targetUser == null ? 'رسالة سابقة' : (profiles?[targetUser]?['display_name']?.toString() ?? 'طالب');
     final preview = target == null ? 'تم الرد على رسالة سابقة' : targetType == 'video' ? 'مقطع فيديو' : targetType == 'voice' ? 'رسالة صوتية' : targetType == 'image' ? 'صورة' : (target['body']?.toString().trim().isNotEmpty == true ? target['body'].toString().trim() : 'رسالة');
     return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 7),
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+      constraints: const BoxConstraints(maxWidth: 185),
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
         color: (mine ? Colors.black : colors.primary).withValues(alpha: .10),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(7),
         border: Border(
-          right: BorderSide(color: colors.primary, width: 3),
+          right: BorderSide(color: colors.primary, width: 2.5),
         ),
       ),
       child: Column(
@@ -3337,20 +3337,20 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              height: 1.15,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              height: 1.1,
               color: mine ? Colors.white : colors.primary,
             ),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 2),
           Text(
             preview,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 13,
-              height: 1.2,
+              fontSize: 10.5,
+              height: 1.1,
               color: mine ? Colors.white70 : colors.onSurfaceVariant,
             ),
           ),
