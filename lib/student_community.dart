@@ -893,7 +893,10 @@ class _StudentPublicProfileScreenState extends State<StudentPublicProfileScreen>
                   InteractiveViewer(
                     minScale: 0.7,
                     maxScale: 4,
-                    child: Image.network(av, fit: BoxFit.contain),
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: Image.network(av, fit: BoxFit.contain),
+                    ),
                   ),
                   Positioned(
                     top: 4,
