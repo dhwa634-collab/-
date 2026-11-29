@@ -565,7 +565,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>{
                   imageUrl: account['avatar'],
                   radius: 22,
                 ),
-                title: Text(account['name'] ?? account['email'] ?? ''),
+                title: Text(account['name'] ?? account['email'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis),
                 subtitle: Text(account['email'] ?? ''),
                 trailing: account['email']?.trim().toLowerCase() == currentEmail
                     ? const Icon(Icons.check_circle_rounded,
@@ -667,7 +667,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>{
   Future<void> save()async{
     final user=_db.auth.currentUser;final n=name.text.trim(),b=bio.text.trim();
     final u=username.text.trim().replaceFirst(RegExp(r'^@'),'').toLowerCase();final a=int.tryParse(age.text.trim());
-    if(n.isEmpty||n.length>40){toast('اكتب اسماً من 1 إلى 40 حرفاً.');return;}
+    if(n.isEmpty||n.length>20){toast('اكتب اسماً من 1 إلى 20 حرفاً.');return;}
     if(a==null||a<10||a>80){toast('اكتب عمرك الحقيقي بين 10 و80 سنة.');return;}
     if(b.length>180){toast('النبذة لا تتجاوز 180 حرفاً.');return;}
     if(user!=null){
@@ -788,7 +788,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>{
         const SizedBox(height:14),
         panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           _profileHeading(context,'المعلومات الأساسية',Icons.person_outline),const SizedBox(height:12),
-          TextField(controller:name,maxLength:40,decoration:const InputDecoration(labelText:'الاسم الظاهر',prefixIcon:Icon(Icons.badge_outlined),border:OutlineInputBorder(),filled:true)),
+          TextField(controller:name,maxLength:20,decoration:const InputDecoration(labelText:'الاسم الظاهر',prefixIcon:Icon(Icons.badge_outlined),border:OutlineInputBorder(),filled:true)),
           const SizedBox(height:9),
           TextField(controller:username,maxLength:20,onChanged:validateUsername,decoration:InputDecoration(labelText:'اسم المستخدم بالإنجليزية',prefixText:'@',hintText:'student_2026',prefixIcon:const Icon(Icons.alternate_email),border:const OutlineInputBorder(),filled:true,helperText:usernameHint.isEmpty?'3–20 خانة؛ @1 للمطوّر فقط':usernameHint,helperStyle:TextStyle(color:checking?c.onSurfaceVariant:available?Colors.green:c.error),suffixIcon:checking?const Padding(padding:EdgeInsets.all(12),child:SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2))):Icon(available?Icons.check_circle:Icons.alternate_email,color:available?Colors.green:null))),
           const SizedBox(height:9),TextField(controller:bio,maxLength:180,maxLines:3,decoration:const InputDecoration(labelText:'النبذة الشخصية (اختياري)',prefixIcon:Icon(Icons.notes),border:OutlineInputBorder(),filled:true)),
@@ -2429,7 +2429,7 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
                             child: !(profile['avatar_url']?.toString().startsWith('http') ?? false)
                                 ? const Icon(Icons.person_outline_rounded) : null,
                           ),
-                          title: Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                          title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
                           subtitle: Text(status),
                           isThreeLine: false,
                           trailing: Wrap(spacing: 2, children: [
@@ -3846,6 +3846,7 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
                         ),
                         title: Text(profile['display_name']?.toString().trim().isNotEmpty == true
                           ? profile['display_name'].toString() : 'طالب',
+                          maxLines: 1, overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text('@${profile['username'] ?? '—'}'),
                         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
