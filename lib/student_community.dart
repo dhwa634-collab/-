@@ -1748,7 +1748,8 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
                             child: Stack(
                               clipBehavior: Clip.none,
                               children: [
-                                Container(
+                                IntrinsicWidth(
+                                  child: Container(
                               margin: const EdgeInsets.symmetric(vertical: 4),
                               padding: const EdgeInsets.all(12),
                               constraints: BoxConstraints(
@@ -1840,6 +1841,7 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
                                   _buildDmReactions(row['id'].toString(),colors),
                                 ],
                               ),
+                                  ),
                                 ),
                                 Positioned(
                                     left: mine ? null : -28,
@@ -4217,7 +4219,8 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
                             ),
                             const SizedBox(width: 6),
                           ],
-                          Container(
+                          IntrinsicWidth(
+                            child: Container(
                             constraints: BoxConstraints(
                               maxWidth: MediaQuery.sizeOf(context).width * 0.72,
                             ),
@@ -4388,6 +4391,7 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
                                 ),
                                 _buildGroupMessageReactions(row['id'].toString(), colors),
                               ],
+                            ),
                             ),
                           ),
                           if (!mine) ...[
