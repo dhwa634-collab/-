@@ -1614,6 +1614,7 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
           title: AnimatedSwitcher(duration: const Duration(milliseconds: 240), switchInCurve: Curves.easeOutCubic, switchOutCurve: Curves.easeInCubic, transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: SlideTransition(position: Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero).animate(animation), child: child)), child: _dmSelectionMode ? Text('تم تحديد ${_selectedDmIds.length} رسالة', key: const ValueKey('dm-selection-title')) : Align(
             alignment: Alignment.centerRight,
             child: Row(key: const ValueKey('dm-chat-title'),
+              mainAxisSize: MainAxisSize.min,
             children: [
               InkWell(
                 customBorder: const CircleBorder(),
@@ -1634,7 +1635,8 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
                 ),
               ),
               const SizedBox(width: 10),
-              Expanded(
+              SizedBox(
+                width: MediaQuery.sizeOf(context).width * 0.55,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -2229,6 +2231,7 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
   bool _isGroupChatAdmin = false;
   bool _groupChatLocked = false;
   bool _changingRoomLock = false;
+  bool _clearingAllGroupMessages = false;
   bool _voiceUploading = false;
   bool _videoBusy = false;
   double _videoProgress = 0;
@@ -3658,8 +3661,61 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
     ));
   }
 
+  Future<void> _clearAllGroupMessages({
+    required BuildContext sheetContext,
+    required StateSetter updateSheet,
+  }) async {
+    if (!_isVerifiedDeveloper(_db.auth.currentUser) ||
+        _clearingAllGroupMessages) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('مسح جميع رسائل الغرفة؟'),
+          content: const Text(
+            'سيتم إخفاء جميع الرسائل الحالية عن كل أعضاء الغرفة. لا يمكن التراجع عن هذا الإجراء من التطبيق.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              icon: const Icon(Icons.delete_sweep_rounded),
+              label: const Text('مسح الجميع'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    void refreshSheet() {
+      if (sheetContext.mounted) updateSheet(() {});
+    }
+    setState(() => _clearingAllGroupMessages = true);
+    refreshSheet();
+    try {
+      final result = await _db.rpc('clear_group_chat_messages_as_developer');
+      final count = result is num ? result.toInt() : 0;
+      if (mounted) toast('تم مسح رسائل الغرفة بنجاح ($count رسالة).');
+    } on PostgrestException catch (error) {
+      if (mounted) toast(error.code == '42501'
+          ? 'هذا الإجراء متاح لحساب المطوّر فقط.'
+          : 'تعذر مسح الرسائل: ${error.message}');
+    } catch (error) {
+      if (mounted) toast('تعذر مسح الرسائل: $error');
+    } finally {
+      if (mounted) setState(() => _clearingAllGroupMessages = false);
+      refreshSheet();
+    }
+  }
+
   Future<void> _showGroupMembers() async {
     final messenger = ScaffoldMessenger.of(context);
+    final searchController = TextEditingController();
     try {
       final raw = await _db.from('chat_messages')
         .select('user_id')
@@ -3722,7 +3778,14 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         builder: (sheetContext) => StatefulBuilder(
-          builder: (sheetContext, setSheetState) => Directionality(
+          builder: (sheetContext, setSheetState) {
+          final query = searchController.text.trim().toLowerCase().replaceFirst(RegExp(r'^@'), '');
+          final visibleParticipants = participants.where((profile) {
+            final name = profile['display_name']?.toString().toLowerCase() ?? '';
+            final username = profile['username']?.toString().toLowerCase() ?? '';
+            return query.isEmpty || name.contains(query) || username.contains(query);
+          }).toList();
+          return Directionality(
           textDirection: TextDirection.rtl,
           child: SafeArea(
             child: SizedBox(
@@ -3744,9 +3807,52 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
                   ]),
                 ),
                 const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+                  child: TextField(
+                    controller: searchController,
+                    onChanged: (_) => setSheetState(() {}),
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: 'ابحث عن مستخدم بالاسم أو المعرّف',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: searchController.text.isEmpty ? null : IconButton(
+                        tooltip: 'مسح البحث',
+                        onPressed: () { searchController.clear(); setSheetState(() {}); },
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                      filled: true,
+                      isDense: true,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                ),
                 Expanded(child: ListView(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   children: [
+                    if (_isVerifiedDeveloper(_db.auth.currentUser))
+                      Card(
+                        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        child: ListTile(
+                          enabled: !_clearingAllGroupMessages,
+                          leading: CircleAvatar(
+                            backgroundColor: Theme.of(sheetContext).colorScheme.errorContainer,
+                            child: Icon(Icons.delete_sweep_rounded,
+                              color: Theme.of(sheetContext).colorScheme.onErrorContainer),
+                          ),
+                          title: const Text('مسح جميع رسائل الغرفة',
+                            style: TextStyle(fontWeight: FontWeight.w900)),
+                          subtitle: Text(_clearingAllGroupMessages ? 'جارٍ مسح الرسائل…' : 'إخفاء جميع الرسائل من غرفة الدردشة'),
+                          trailing: _clearingAllGroupMessages
+                              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                              : const Icon(Icons.chevron_left_rounded),
+                          onTap: _clearingAllGroupMessages ? null : () => _clearAllGroupMessages(
+                            sheetContext: sheetContext, updateSheet: setSheetState),
+                        ),
+                      ),
                     if (_isGroupChatAdmin)
                       Card(
                         margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -3877,7 +3983,14 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
                       );
                     }),
                     const Divider(indent: 16, endIndent: 16),
-                    for (final profile in participants)
+                    if (visibleParticipants.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Center(child: Text(query.isEmpty
+                          ? 'لا يوجد أعضاء لعرضهم حالياً'
+                          : 'لا توجد نتائج مطابقة للاسم أو المعرّف')),
+                      ),
+                    for (final profile in visibleParticipants)
                       ListTile(
                         onTap: () => _openGroupMemberProfile(profile),
                         leading: InkWell(
@@ -3945,7 +4058,8 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
             ),
           ),
         ),
-        ),
+        );
+        },
       );
     } catch (error) {
       if (mounted) {
@@ -3953,6 +4067,8 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
           SnackBar(content: BrandedNoticeContent(child: Text('تعذر تحميل أعضاء الغرفة: $error'))),
         );
       }
+    } finally {
+      searchController.dispose();
     }
   }
 
