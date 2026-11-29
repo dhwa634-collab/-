@@ -3666,7 +3666,9 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
     required StateSetter updateSheet,
   }) async {
     if (!_isVerifiedDeveloper(_db.auth.currentUser) ||
-        _clearingAllGroupMessages) return;
+        _clearingAllGroupMessages) {
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => Directionality(
@@ -3702,9 +3704,11 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
       final count = result is num ? result.toInt() : 0;
       if (mounted) toast('تم مسح رسائل الغرفة بنجاح ($count رسالة).');
     } on PostgrestException catch (error) {
-      if (mounted) toast(error.code == '42501'
-          ? 'هذا الإجراء متاح لحساب المطوّر فقط.'
-          : 'تعذر مسح الرسائل: ${error.message}');
+      if (mounted) {
+        toast(error.code == '42501'
+            ? 'هذا الإجراء متاح لحساب المطوّر فقط.'
+            : 'تعذر مسح الرسائل: ${error.message}');
+      }
     } catch (error) {
       if (mounted) toast('تعذر مسح الرسائل: $error');
     } finally {
