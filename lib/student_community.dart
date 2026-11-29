@@ -3770,7 +3770,7 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
         return (bOnline ? 1 : 0).compareTo(aOnline ? 1 : 0);
       });
       if (!mounted) return;
-      showModalBottomSheet<void>(
+      await showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Theme.of(context).colorScheme.surface,
@@ -4057,7 +4057,6 @@ class _StudentChatScreenState extends State<StudentChatScreen> {
               ]),
             ),
           ),
-        ),
         );
         },
       );
