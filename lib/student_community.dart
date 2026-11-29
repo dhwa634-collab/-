@@ -1102,6 +1102,7 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
   late final StreamSubscription<List<Map<String,dynamic>>> messageSubscription; late String _resolvedOtherName;
   final Map<String,String> _participantNames={};
   bool _otherOnline = false;
+  bool _otherIsDeveloper = false;
   void _presenceChanged() {
     final next = StudentPresenceService.onlineUserIds.value.contains(widget.otherUserId);
     if (mounted && next != _otherOnline) setState(() => _otherOnline = next);
@@ -1174,8 +1175,14 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
       final profile = (rows as List).isEmpty ? null : rows.first;
       final displayName = profile?['display_name']?.toString().trim() ?? '';
       final username = profile?['username']?.toString().trim() ?? '';
+      final isDeveloper = profile?['is_developer'] == true || username == '1';
       final resolved = displayName.isNotEmpty ? displayName : (username.isNotEmpty ? '@$username' : widget.otherName);
-      if (mounted && resolved.isNotEmpty && resolved != _resolvedOtherName) setState(() => _resolvedOtherName = resolved);
+      if (mounted) {
+        setState(() {
+          _otherIsDeveloper = isDeveloper;
+          if (resolved.isNotEmpty) _resolvedOtherName = resolved;
+        });
+      }
       _participantNames[widget.otherUserId] = resolved;
     } catch (error) { debugPrint('Load private chat participant profile failed: $error'); }
   }
@@ -1633,6 +1640,40 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                     ),
+                    if (_otherIsDeveloper) ...[
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 5,
+                        runSpacing: 3,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          const Icon(Icons.verified_rounded,
+                              size: 15, color: Color(0xFF35A2FF)),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1769E8).withValues(alpha: dark ? 0.24 : 0.12),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: const Color(0xFF35A2FF).withValues(alpha: 0.55)),
+                            ),
+                            child: const Text('المطوّر', style: TextStyle(
+                              color: Color(0xFF65B8FF), fontSize: 10, fontWeight: FontWeight.w800,
+                            )),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFD6A84D).withValues(alpha: dark ? 0.20 : 0.14),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: const Color(0xFFD6A84D).withValues(alpha: 0.6)),
+                            ),
+                            child: const Text('المدير', style: TextStyle(
+                              color: Color(0xFFE8BD68), fontSize: 10, fontWeight: FontWeight.w800,
+                            )),
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 2),
                     Row(
                       children: [
