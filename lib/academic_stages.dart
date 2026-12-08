@@ -77,19 +77,19 @@ const String preparatoryBooksCatalogUrl =
 
 const List<StageSubjectInfo> sixthPrimarySubjects = [
   StageSubjectInfo('التربية الإسلامية', Icons.mosque_rounded, Color(0xFF16866A),
-    assetPath: 'assets/كتاب الاسلامية السادس الابتدائي.pdf'),
+    assetPath: 'assets/books/islamic.pdf'),
   StageSubjectInfo('اللغة العربية', Icons.menu_book_rounded, Color(0xFFB76E24),
-    assetPath: 'assets/كتاب القراءة السادس الابتدائي.pdf',
-    additionalAssetPaths: ['assets/كتاب القواعد السادس الابتدائي (1).pdf']),
+    assetPath: 'assets/books/arabic_reading.pdf',
+    additionalAssetPaths: ['assets/books/arabic_grammar.pdf']),
   StageSubjectInfo('اللغة الإنكليزية', Icons.translate_rounded, Color(0xFF5267C9),
-    assetPath: 'assets/كتاب الانكليزي الطالب الملون السادس الابتدائي.pdf',
-    additionalAssetPaths: ['assets/كتاب الانكليزي النشاط السادس الابتدائي.pdf']),
+    assetPath: 'assets/books/english_student.pdf',
+    additionalAssetPaths: ['assets/books/english_activity.pdf']),
   StageSubjectInfo('الرياضيات', Icons.functions_rounded, Color(0xFF7A52C7),
-    assetPath: 'assets/كتاب الرياضيات السادس الابتدائي.pdf'),
+    assetPath: 'assets/books/mathematics.pdf'),
   StageSubjectInfo('العلوم', Icons.science_rounded, Color(0xFF2787B8),
-    assetPath: 'assets/كتاب العلوم السادس الابتدائي.pdf'),
+    assetPath: 'assets/books/science.pdf'),
   StageSubjectInfo('الاجتماعيات', Icons.public_rounded, Color(0xFFB65C69),
-    assetPath: 'assets/كتاب الاجتماعيات السادس الابتدائي.pdf'),
+    assetPath: 'assets/books/social_studies.pdf'),
 ];
 
 /// الكتب العلمية المتاحة في فهرس الكتب؛ بعض المواد ما زالت معروضة بطبعة 2025–2026.
