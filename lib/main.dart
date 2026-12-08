@@ -581,7 +581,11 @@ class StageResourceBookmarks {
       if (decoded is! List) return [];
       return decoded.whereType<Map>()
           .map((item) => Map<String, String>.from(item))
-          .where((item) => (item['url'] ?? '').startsWith('https://'))
+          .where((item) {
+            final resource = item['url'] ?? '';
+            return resource.startsWith('https://') ||
+                resource.startsWith('assets/');
+          })
           .toList();
     } catch (_) {
       return [];
@@ -592,7 +596,7 @@ class StageResourceBookmarks {
       AcademicStage stage, StageSubjectInfo subject) async {
     if (!subject.hasResource) return;
     final items = await load(stage);
-    if (items.any((item) => item['url'] == subject.resourceUrl)) return;
+    if (items.any((item) => item['url'] == subject.bookmarkKey)) return;
     items.insert(0, {
       'title': subject.name,
       'url': subject.bookmarkKey,
@@ -641,6 +645,24 @@ class _StageSavedResourcesScreenState extends State<StageSavedResourcesScreen> {
 
   Future<void> _open(String url, String title) async {
     if (!mounted) return;
+
+    // افتح ملفات PDF المحلية المحفوظة بنفس عارض كتب المرحلة.
+    if (url.startsWith('assets/')) {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              appBar: AppBar(title: Text('كتاب $title')),
+              body: PdfViewer.asset(url),
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+
     final item = _items.firstWhere(
       (entry) => entry['url'] == url,
       orElse: () => <String, String>{},
