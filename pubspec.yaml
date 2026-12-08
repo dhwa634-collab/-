@@ -38,6 +38,13 @@ flutter:
   assets:
     - assets/brand/app_icon.svg
     - assets/كتاب الاسلامية السادس الابتدائي.pdf
+    - assets/كتاب القراءة السادس الابتدائي.pdf
+    - assets/كتاب القواعد السادس الابتدائي (1).pdf
+    - assets/كتاب الانكليزي الطالب الملون السادس الابتدائي.pdf
+    - assets/كتاب الانكليزي النشاط السادس الابتدائي.pdf
+    - assets/كتاب الرياضيات السادس الابتدائي.pdf
+    - assets/كتاب العلوم السادس الابتدائي.pdf
+    - assets/كتاب الاجتماعيات السادس الابتدائي.pdf
     - assets/exams/chemistry/
     - assets/exams/arabic/
     - assets/exams/اللغة_الإنكليزية/
