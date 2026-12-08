@@ -5344,13 +5344,30 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                               textDirection: TextDirection.rtl,
                               textAlign: TextAlign.right,
                               useDollarSignsForLatex: true,
+                              inlineLatexBuilder: (latex) => latex.asWidgetSpan(
+                                Directionality(
+                                  textDirection: TextDirection.ltr,
+                                  child: latex.defaultWidget(),
+                                ),
+                              ),
+                              blockLatexBuilder: (latex) => Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: latex.defaultWidget(),
+                              ),
                               style: TextStyle(
                                 color: Theme.of(context).colorScheme.onSurface,
                                 height: 1.7,
                                 fontSize: 14.5,
                               ),
                               styleSheet: const GptMarkdownStyleSheet(
+                                heading: HeadingStyle(
+                                  textStyle: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                                 latex: LatexStyle(
+                                  textStyle: TextStyle(color: Colors.white),
                                   scrollBlockHorizontally: true,
                                   padding: EdgeInsets.symmetric(vertical: 7),
                                 ),
