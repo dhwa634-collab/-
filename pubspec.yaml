@@ -37,6 +37,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/brand/app_icon.svg
+    - assets/كتاب الاسلامية السادس الابتدائي.pdf
     - assets/exams/chemistry/
     - assets/exams/arabic/
     - assets/exams/اللغة_الإنكليزية/
