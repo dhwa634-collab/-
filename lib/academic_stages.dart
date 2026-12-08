@@ -43,8 +43,9 @@ class StageSubjectInfo {
   final String name;
   final IconData icon;
   final Color color;
-  /// صفحة مصدر الكتاب التي تعرض ملف PDF وإصداره؛ ليست رابط PDF مباشراً.
+  /// صفحة مصدر خارجية أو مسار ملف PDF محلي مضمّن داخل التطبيق.
   final String? resourceUrl;
+  final String? assetPath;
   final String edition;
 
   const StageSubjectInfo(
@@ -52,10 +53,14 @@ class StageSubjectInfo {
     this.icon,
     this.color, {
     this.resourceUrl,
+    this.assetPath,
     this.edition = '2026–2027',
   });
 
-  bool get hasResource => resourceUrl != null && resourceUrl!.startsWith('https://');
+  bool get hasResource =>
+      assetPath != null || (resourceUrl != null && resourceUrl!.startsWith('https://'));
+
+  String get bookmarkKey => resourceUrl ?? assetPath ?? '';
 }
 
 const String primaryBooksCatalogUrl =
@@ -65,7 +70,7 @@ const String preparatoryBooksCatalogUrl =
 
 const List<StageSubjectInfo> sixthPrimarySubjects = [
   StageSubjectInfo('التربية الإسلامية', Icons.mosque_rounded, Color(0xFF16866A),
-    resourceUrl: 'https://iraqedu.net/كتاب-اسلامية-للصف-السادس-الابتدائي/'),
+    assetPath: 'assets/كتاب الاسلامية السادس الابتدائي.pdf'),
   StageSubjectInfo('اللغة العربية', Icons.menu_book_rounded, Color(0xFFB76E24),
     resourceUrl: 'https://iraqedu.net/كتاب-قراءة-للصف-السادس-الابتدائي/'),
   StageSubjectInfo('اللغة الإنكليزية', Icons.translate_rounded, Color(0xFF5267C9),
