@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:gpt_markdown/gpt_markdown.dart';
 import 'app_notice.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
@@ -5330,9 +5331,32 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SelectableText(messageText, style: TextStyle(
-                          color: isUser ? Colors.white : Theme.of(context).colorScheme.onSurface,
-                          height: 1.7, fontSize: 14.5)),
+                        if (isUser)
+                          SelectableText(messageText, style: const TextStyle(
+                            color: Colors.white,
+                            height: 1.7,
+                            fontSize: 14.5,
+                          ))
+                        else
+                          SelectionArea(
+                            child: GptMarkdown(
+                              messageText,
+                              textDirection: TextDirection.rtl,
+                              textAlign: TextAlign.right,
+                              useDollarSignsForLatex: true,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.onSurface,
+                                height: 1.7,
+                                fontSize: 14.5,
+                              ),
+                              styleSheet: const GptMarkdownStyleSheet(
+                                latex: LatexStyle(
+                                  scrollBlockHorizontally: true,
+                                  padding: EdgeInsets.symmetric(vertical: 7),
+                                ),
+                              ),
+                            ),
+                          ),
                         if (!isUser) ...[
                           const SizedBox(height: 5),
                           Row(
