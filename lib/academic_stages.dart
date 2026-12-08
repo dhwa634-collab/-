@@ -46,6 +46,7 @@ class StageSubjectInfo {
   /// صفحة مصدر خارجية أو مسار ملف PDF محلي مضمّن داخل التطبيق.
   final String? resourceUrl;
   final String? assetPath;
+  final List<String> additionalAssetPaths;
   final String edition;
 
   const StageSubjectInfo(
@@ -54,11 +55,17 @@ class StageSubjectInfo {
     this.color, {
     this.resourceUrl,
     this.assetPath,
+    this.additionalAssetPaths = const [],
     this.edition = '2026–2027',
   });
 
+  List<String> get assetPaths => [
+    if (assetPath != null) assetPath!,
+    ...additionalAssetPaths,
+  ];
+
   bool get hasResource =>
-      assetPath != null || (resourceUrl != null && resourceUrl!.startsWith('https://'));
+      assetPaths.isNotEmpty || (resourceUrl != null && resourceUrl!.startsWith('https://'));
 
   String get bookmarkKey => resourceUrl ?? assetPath ?? '';
 }
@@ -72,15 +79,17 @@ const List<StageSubjectInfo> sixthPrimarySubjects = [
   StageSubjectInfo('التربية الإسلامية', Icons.mosque_rounded, Color(0xFF16866A),
     assetPath: 'assets/كتاب الاسلامية السادس الابتدائي.pdf'),
   StageSubjectInfo('اللغة العربية', Icons.menu_book_rounded, Color(0xFFB76E24),
-    resourceUrl: 'https://iraqedu.net/كتاب-قراءة-للصف-السادس-الابتدائي/'),
+    assetPath: 'assets/كتاب القراءة السادس الابتدائي.pdf',
+    additionalAssetPaths: ['assets/كتاب القواعد السادس الابتدائي (1).pdf']),
   StageSubjectInfo('اللغة الإنكليزية', Icons.translate_rounded, Color(0xFF5267C9),
-    resourceUrl: 'https://iraqedu.net/كتاب-الانكليزي-للصف-السادس-الابتدائي/'),
+    assetPath: 'assets/كتاب الانكليزي الطالب الملون السادس الابتدائي.pdf',
+    additionalAssetPaths: ['assets/كتاب الانكليزي النشاط السادس الابتدائي.pdf']),
   StageSubjectInfo('الرياضيات', Icons.functions_rounded, Color(0xFF7A52C7),
-    resourceUrl: 'https://iraqedu.net/كتاب-رياضيات-للصف-السادس-الابتدائي/'),
+    assetPath: 'assets/كتاب الرياضيات السادس الابتدائي.pdf'),
   StageSubjectInfo('العلوم', Icons.science_rounded, Color(0xFF2787B8),
-    resourceUrl: 'https://iraqedu.net/كتاب-العلوم-للصف-السادس-الابتدائي/'),
+    assetPath: 'assets/كتاب العلوم السادس الابتدائي.pdf'),
   StageSubjectInfo('الاجتماعيات', Icons.public_rounded, Color(0xFFB65C69),
-    resourceUrl: 'https://iraqedu.net/كتاب-اجتماعيات-للصف-السادس-الابتدائي/'),
+    assetPath: 'assets/كتاب الاجتماعيات السادس الابتدائي.pdf'),
 ];
 
 /// الكتب العلمية المتاحة في فهرس الكتب؛ بعض المواد ما زالت معروضة بطبعة 2025–2026.
