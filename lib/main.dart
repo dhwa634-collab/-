@@ -4688,37 +4688,88 @@ class StageBookResourceScreen extends StatelessWidget {
     super.key, required this.stage, required this.subject,
   });
 
+  Future<void> _openPdf(BuildContext context, String path, String title) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            appBar: AppBar(title: Text(title)),
+            body: PdfViewer.asset(path),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: Scaffold(
-      appBar: AppBar(title: Text('كتاب ${subject.name}')),
-      body: subject.assetPath != null
-          ? PdfViewer.asset(subject.assetPath!)
-          : Center(child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.picture_as_pdf_rounded, size: 58,
-                  color: Theme.of(context).colorScheme.primary),
-                const SizedBox(height: 14),
-                Text('كتاب ${subject.name} — ${stage.label}',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-                  textAlign: TextAlign.center),
-                const SizedBox(height: 10),
-                Text(
-                  'المصدر المدرج حالياً صفحة فهرس وليس ملف PDF مباشراً. '
-                  'سيظهر خيار القراءة الداخلية عند إضافة ملف الكتاب.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(height: 1.65,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant),
-                ),
-                const SizedBox(height: 12),
-                Text('الطبعة المدرجة: ${subject.edition}',
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
-              ]),
-            )),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final books = subject.assetPaths;
+    if (books.length == 1) {
+      return Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          appBar: AppBar(title: Text('كتاب ${subject.name}')),
+          body: PdfViewer.asset(books.first),
+        ),
+      );
+    }
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(title: Text('كتب ${subject.name}')),
+        body: books.isNotEmpty
+            ? ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Text('اختر الكتاب المطلوب',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 12),
+                  ...books.map((path) {
+                    final fileName = path.split('/').last
+                        .replaceFirst('.pdf', '');
+                    final title = fileName
+                        .replaceFirst('كتاب ', '')
+                        .replaceFirst(' السادس الابتدائي', '');
+                    return Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.picture_as_pdf_rounded),
+                        title: Text(title,
+                          style: const TextStyle(fontWeight: FontWeight.w800)),
+                        trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+                        onTap: () => _openPdf(context, path, title),
+                      ),
+                    );
+                  }),
+                ],
+              )
+            : Center(child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.picture_as_pdf_rounded, size: 58,
+                    color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(height: 14),
+                  Text('كتاب ${subject.name} — ${stage.label}',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                    textAlign: TextAlign.center),
+                  const SizedBox(height: 10),
+                  Text(
+                    'المصدر المدرج حالياً صفحة فهرس وليس ملف PDF مباشراً. '
+                    'سيظهر خيار القراءة الداخلية عند إضافة ملف الكتاب.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(height: 1.65,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 12),
+                  Text('الطبعة المدرجة: ${subject.edition}',
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                ]),
+              )),
+      ),
+    );
+  }
 }
 
 class StageInternalArchiveScreen extends StatelessWidget {
