@@ -7,6 +7,7 @@ import 'app_notice.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:pdfrx/pdfrx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -506,14 +507,14 @@ class _StageCatalogScreenState extends State<StageCatalogScreen> {
                               future: StageResourceBookmarks.load(widget.stage),
                               builder: (context, snapshot) {
                                 final isSaved = (snapshot.data ?? const [])
-                                    .any((item) => item['url'] == subject.resourceUrl);
+                                    .any((item) => item['url'] == subject.bookmarkKey);
                                 return IconButton(
                                   tooltip: isSaved ? 'إزالة من المحفوظات' : 'حفظ المادة',
                                   visualDensity: VisualDensity.compact,
                                   onPressed: () async {
                                     if (isSaved) {
                                       await StageResourceBookmarks.remove(
-                                        widget.stage, subject.resourceUrl ?? '');
+                                        widget.stage, subject.bookmarkKey);
                                     } else {
                                       await StageResourceBookmarks.save(
                                         widget.stage, subject);
@@ -594,7 +595,7 @@ class StageResourceBookmarks {
     if (items.any((item) => item['url'] == subject.resourceUrl)) return;
     items.insert(0, {
       'title': subject.name,
-      'url': subject.resourceUrl!,
+      'url': subject.bookmarkKey,
       'edition': subject.edition,
     });
     final prefs = await SharedPreferences.getInstance();
@@ -4670,29 +4671,30 @@ class StageBookResourceScreen extends StatelessWidget {
     textDirection: TextDirection.rtl,
     child: Scaffold(
       appBar: AppBar(title: Text('كتاب ${subject.name}')),
-      body: Center(child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.picture_as_pdf_rounded, size: 58,
-            color: Theme.of(context).colorScheme.primary),
-          const SizedBox(height: 14),
-          Text('كتاب ${subject.name} — ${stage.label}',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-            textAlign: TextAlign.center),
-          const SizedBox(height: 10),
-          Text(
-            'المصدر المدرج حالياً هو صفحة فهرس وليست وصلة PDF مباشرة. '
-            'حتى لا نفتح رابطاً خارجياً أو ننزّل صفحة ويب على أنها كتاب، '
-            'سيظهر هنا خيار القراءة الداخلية فور إضافة ملف PDF موثوق.',
-            textAlign: TextAlign.center,
-            style: TextStyle(height: 1.65,
-              color: Theme.of(context).colorScheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 12),
-          Text('الطبعة المدرجة: ${subject.edition}',
-            style: const TextStyle(fontWeight: FontWeight.w700)),
-        ]),
-      )),
+      body: subject.assetPath != null
+          ? PdfViewer.asset(subject.assetPath!)
+          : Center(child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.picture_as_pdf_rounded, size: 58,
+                  color: Theme.of(context).colorScheme.primary),
+                const SizedBox(height: 14),
+                Text('كتاب ${subject.name} — ${stage.label}',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                  textAlign: TextAlign.center),
+                const SizedBox(height: 10),
+                Text(
+                  'المصدر المدرج حالياً صفحة فهرس وليس ملف PDF مباشراً. '
+                  'سيظهر خيار القراءة الداخلية عند إضافة ملف الكتاب.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(height: 1.65,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 12),
+                Text('الطبعة المدرجة: ${subject.edition}',
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              ]),
+            )),
     ),
   );
 }
