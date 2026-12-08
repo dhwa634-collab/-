@@ -4999,25 +4999,30 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   static const String endpoint = 'https://wispy-union-276e.dhwa634.workers.dev/chat';
   final TextEditingController controller = TextEditingController();
   final ScrollController scrollController = ScrollController();
-  final List<Map<String, dynamic>> messages = [
-    {'role': 'assistant', 'text': 'هلا بيك! آني مساعدك الدراسي. اسألني عن مواد الثالث المتوسط، وأشرحلك الحل خطوة بخطوة. وتكدر تسأل سؤال متابعة عن نفس الموضوع.'},
-  ];
+  final List<Map<String, dynamic>> messages = [];
   bool loading = false;
   String _stageDisplayLabel = AcademicStage.intermediateThird.label;
+
+  String get _welcomeMessage =>
+      'هلا بيك! آني مساعدك الدراسي للمرحلة $_stageDisplayLabel. اسألني عن موادك ودروسك، وأشرحلك الحل خطوة بخطوة. وتكدر تسأل سؤال متابعة عن نفس الموضوع.';
 
   @override
   void initState() {
     super.initState();
-    _readRegisteredStageLabel().then((label) {
-      if (mounted) setState(() => _stageDisplayLabel = label);
+    _initializeAssistant();
+  }
+
+  Future<void> _initializeAssistant() async {
+    final label = await _readRegisteredStageLabel();
+    if (!mounted) return;
+    setState(() {
+      _stageDisplayLabel = label;
+      messages.add({'role': 'assistant', 'text': _welcomeMessage});
     });
     final prompt = widget.initialPrompt?.trim();
     if (prompt != null && prompt.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        controller.text = prompt;
-        send();
-      });
+      controller.text = prompt;
+      await send();
     }
   }
 
@@ -5161,7 +5166,11 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
       final response = await http.post(
         Uri.parse(endpoint),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'message': question, 'history': history}),
+        body: jsonEncode({
+          'message': question,
+          'history': history,
+          'stage': _stageDisplayLabel,
+        }),
       ).timeout(const Duration(seconds: 55));
 
       Map<String, dynamic> data = {};
