@@ -45,6 +45,18 @@ flutter:
     - assets/books/mathematics.pdf
     - assets/books/science.pdf
     - assets/books/social_studies.pdf
+    - assets/books/six_scientific/islamic.pdf
+    - assets/books/six_scientific/arabic_part1.pdf
+    - assets/books/six_scientific/arabic_part2.pdf
+    - assets/books/six_scientific/english_student_part1.pdf
+    - assets/books/six_scientific/english_student_part2.pdf
+    - assets/books/six_scientific/english_student_part3.pdf
+    - assets/books/six_scientific/english_activity_part1.pdf
+    - assets/books/six_scientific/english_activity_part2.pdf
+    - assets/books/six_scientific/mathematics.pdf
+    - assets/books/six_scientific/physics.pdf
+    - assets/books/six_scientific/كتاب الكيمياء السادس العلمي.pdf
+    - assets/books/six_scientific/biology.pdf
     - assets/exams/chemistry/
     - assets/exams/arabic/
     - assets/exams/اللغة_الإنكليزية/
