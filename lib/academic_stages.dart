@@ -106,12 +106,10 @@ const List<StageSubjectInfo> sixthPreparatorySubjects = [
     additionalAssetPaths: [
       'assets/books/six_scientific/english_student_part2.pdf',
       'assets/books/six_scientific/english_student_part3.pdf',
-    ]),
-  StageSubjectInfo('نشاط اللغة الإنكليزية', Icons.edit_note_rounded, Color(0xFF5267C9),
-    assetPath: 'assets/books/six_scientific/english_activity_part1.pdf',
-    additionalAssetPaths: [
+      'assets/books/six_scientific/english_activity_part1.pdf',
       'assets/books/six_scientific/english_activity_part2.pdf',
-    ]),
+    ],
+    edition: 'كتاب الطالب والنشاط'),
   StageSubjectInfo('الرياضيات', Icons.functions_rounded, Color(0xFF7A52C7),
     assetPath: 'assets/books/six_scientific/mathematics.pdf'),
   StageSubjectInfo('الفيزياء', Icons.bolt_rounded, Color(0xFFD18A25),
