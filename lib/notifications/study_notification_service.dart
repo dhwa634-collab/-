@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import 'notification_messages.dart';
+import 'package:third_intermediate_iraq/academic_stages.dart';
 import 'package:third_intermediate_iraq/student_tools.dart' show ExamDates;
 
 /// تذكيرات محلية فقط؛ لا ترسل بيانات الطالب إلى أي خادم.
@@ -162,14 +163,16 @@ class StudyNotificationService {
     return dates.isEmpty ? null : dates.first.difference(start).inDays;
   }
 
-  String _renderBody(String template) => template.replaceAll(
-    '{days}', _daysUntilNextExam?.toString() ?? 'لم يُعلن موعده بعد');
+  String _renderText(String template) => template
+      .replaceAll('{days}', _daysUntilNextExam?.toString() ?? 'لم يُعلن موعده بعد')
+      .replaceAll('{stage}', AcademicStageController.current.value.label);
 
   Future<void> rescheduleFromNow() async {
     if (!_initialized) await initialize();
     if (!_initialized || !_permissionGranted) return;
     try {
       await _cancelScheduledReminders();
+      await AcademicStageController.load();
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_lastOpenedKey, DateTime.now().toIso8601String());
       final recent = (prefs.getStringList(_recentMessagesKey) ?? const <String>[])
@@ -186,7 +189,7 @@ class StudyNotificationService {
         final message = studyReminderMessages[messageIndex];
         final scheduled = _nextAllowedTime(tz.TZDateTime.now(tz.local).add(intervals[i]));
         await _plugin.zonedSchedule(
-          _firstNotificationId + i, message.title, _renderBody(message.body), scheduled,
+          _firstNotificationId + i, _renderText(message.title), _renderText(message.body), scheduled,
           const NotificationDetails(
             android: AndroidNotificationDetails(
               'study_retention_reminders', 'تذكيرات السچ والدراسة',
@@ -225,9 +228,10 @@ class StudyNotificationService {
   Future<void> showTestNotification() async {
     if (!_initialized) await initialize();
     if (!_initialized) return;
+    await AcademicStageController.load();
     final message = studyReminderMessages[Random().nextInt(studyReminderMessages.length)];
     await _plugin.show(
-      _testNotificationId, message.title, _renderBody(message.body),
+      _testNotificationId, _renderText(message.title), _renderText(message.body),
       const NotificationDetails(
         android: AndroidNotificationDetails(
           'study_retention_reminders', 'تذكيرات السچ والدراسة',
