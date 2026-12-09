@@ -290,8 +290,11 @@ class AcademicStagePicker extends StatelessWidget {
               value: stage, child: Text(stage.label,
                 style: const TextStyle(fontWeight: FontWeight.w700)),
             )).toList(),
-            onChanged: (stage) {
-              if (stage != null) AcademicStageController.select(stage);
+            onChanged: (stage) async {
+              if (stage != null) {
+                await AcademicStageController.select(stage);
+                await StudyNotificationService.instance.rescheduleFromNow();
+              }
             },
           ),
         ]),
