@@ -95,23 +95,31 @@ const List<StageSubjectInfo> sixthPrimarySubjects = [
 /// الكتب العلمية المتاحة في فهرس الكتب؛ بعض المواد ما زالت معروضة بطبعة 2025–2026.
 const List<StageSubjectInfo> sixthPreparatorySubjects = [
   StageSubjectInfo('التربية الإسلامية', Icons.mosque_rounded, Color(0xFF16866A),
-    resourceUrl: 'https://iraqedu.net/كتاب-الاسلامية-للصف-السادس-العلمي/',
-    edition: '2025–2026'),
+    assetPath: 'assets/books/six_scientific/islamic.pdf'),
   StageSubjectInfo('اللغة العربية', Icons.menu_book_rounded, Color(0xFFB76E24),
-    resourceUrl: 'https://iraqedu.net/كتب-السادس-الاعدادي/',
-    edition: 'الجزآن 2025–2026'),
+    assetPath: 'assets/books/six_scientific/arabic_part1.pdf',
+    additionalAssetPaths: [
+      'assets/books/six_scientific/arabic_part2.pdf',
+    ]),
   StageSubjectInfo('اللغة الإنكليزية', Icons.translate_rounded, Color(0xFF5267C9),
-    resourceUrl: 'https://iraqedu.net/كتب-السادس-الاعدادي/',
-    edition: '2025–2027'),
+    assetPath: 'assets/books/six_scientific/english_student_part1.pdf',
+    additionalAssetPaths: [
+      'assets/books/six_scientific/english_student_part2.pdf',
+      'assets/books/six_scientific/english_student_part3.pdf',
+    ]),
+  StageSubjectInfo('نشاط اللغة الإنكليزية', Icons.edit_note_rounded, Color(0xFF5267C9),
+    assetPath: 'assets/books/six_scientific/english_activity_part1.pdf',
+    additionalAssetPaths: [
+      'assets/books/six_scientific/english_activity_part2.pdf',
+    ]),
   StageSubjectInfo('الرياضيات', Icons.functions_rounded, Color(0xFF7A52C7),
-    resourceUrl: 'https://iraqedu.net/كتاب-الرياضيات-للصف-السادس-العلمي/'),
+    assetPath: 'assets/books/six_scientific/mathematics.pdf'),
   StageSubjectInfo('الفيزياء', Icons.bolt_rounded, Color(0xFFD18A25),
-    resourceUrl: 'https://iraqedu.net/كتاب-الفيزياء-للصف-السادس-العلمي/'),
+    assetPath: 'assets/books/six_scientific/physics.pdf'),
   StageSubjectInfo('الكيمياء', Icons.science_rounded, Color(0xFF2787B8),
-    resourceUrl: 'https://iraqedu.net/كتاب-الكيمياء-للصف-السادس-العلمي/',
-    edition: '2025–2026'),
+    assetPath: 'assets/books/six_scientific/كتاب الكيمياء السادس العلمي.pdf'),
   StageSubjectInfo('الأحياء', Icons.biotech_rounded, Color(0xFF269B75),
-    resourceUrl: 'https://iraqedu.net/كتاب-الاحياء-للصف-السادس-العلمي/'),
+    assetPath: 'assets/books/six_scientific/biology.pdf'),
 ];
 
 const List<StageSubjectInfo> sixthPreparatoryLiterarySubjects = [
