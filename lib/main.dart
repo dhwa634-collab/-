@@ -3676,7 +3676,7 @@ class _NewsLinkText extends StatefulWidget {
 
 class _NewsLinkTextState extends State<_NewsLinkText> {
   static final RegExp _urlPattern =
-      RegExp(r'https?://[^\\s<>"\\u060C\\u061B\\u061F]+', caseSensitive: false);
+      RegExp(r'https?://[^\s<>"،؛؟]+', caseSensitive: false);
   final List<TapGestureRecognizer> _recognizers = [];
   List<InlineSpan> _spans = [];
 
