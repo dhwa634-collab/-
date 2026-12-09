@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'app_notice.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -3641,9 +3642,15 @@ class _NewsScreenState extends State<NewsScreen> {
                   Text(post.date,style:TextStyle(fontSize:11,color:colors.onSurfaceVariant)),
                 ]),
                 const SizedBox(height:8),
-                Text(post.title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
+                _NewsLinkText(
+                  text: post.title,
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                ),
                 const SizedBox(height:8),
-                Text(post.body,style:TextStyle(height:1.7,color:colors.onSurfaceVariant)),
+                _NewsLinkText(
+                  text: post.body,
+                  style: TextStyle(height: 1.7, color: colors.onSurfaceVariant),
+                ),
                 Align(alignment:AlignmentDirectional.centerEnd,
                   child:TextButton.icon(onPressed:()=>_share(post),
                     icon:const Icon(Icons.share_rounded,size:17),label:const Text('مشاركة الخبر'))),
@@ -3655,6 +3662,123 @@ class _NewsScreenState extends State<NewsScreen> {
         ])),
     ));
   }
+}
+
+class _NewsLinkText extends StatefulWidget {
+  final String text;
+  final TextStyle style;
+
+  const _NewsLinkText({required this.text, required this.style});
+
+  @override
+  State<_NewsLinkText> createState() => _NewsLinkTextState();
+}
+
+class _NewsLinkTextState extends State<_NewsLinkText> {
+  static final RegExp _urlPattern =
+      RegExp(r'https?://[^\\s<>"\\u060C\\u061B\\u061F]+', caseSensitive: false);
+  static const String _linkColor = '#64A5FF';
+  final List<TapGestureRecognizer> _recognizers = [];
+  List<InlineSpan> _spans = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _buildSpans();
+  }
+
+  @override
+  void didUpdateWidget(covariant _NewsLinkText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.text != widget.text || oldWidget.style != widget.style) {
+      _disposeRecognizers();
+      _buildSpans();
+    }
+  }
+
+  void _disposeRecognizers() {
+    for (final recognizer in _recognizers) {
+      recognizer.dispose();
+    }
+    _recognizers.clear();
+  }
+
+  void _buildSpans() {
+    final spans = <InlineSpan>[];
+    var cursor = 0;
+    for (final match in _urlPattern.allMatches(widget.text)) {
+      var url = match.group(0)!;
+      var end = match.end;
+      while (url.isNotEmpty && '.,!?;:)]}'.contains(url[url.length - 1])) {
+        url = url.substring(0, url.length - 1);
+        end--;
+      }
+      if (url.isEmpty) continue;
+      if (match.start > cursor) {
+        spans.add(TextSpan(text: widget.text.substring(cursor, match.start)));
+      }
+      final recognizer = TapGestureRecognizer()
+        ..onTap = () => _openUrl(url);
+      _recognizers.add(recognizer);
+      spans.add(TextSpan(
+        text: '\u2066$url\u2069',
+        style: widget.style.copyWith(
+          color: const Color(0xFF64A5FF),
+          decoration: TextDecoration.underline,
+          decorationColor: const Color(0xFF64A5FF),
+          decorationThickness: .8,
+        ),
+        recognizer: recognizer,
+      ));
+      cursor = end;
+    }
+    if (cursor < widget.text.length) {
+      spans.add(TextSpan(text: widget.text.substring(cursor)));
+    }
+    if (spans.isEmpty) spans.add(TextSpan(text: widget.text));
+    _spans = spans;
+  }
+
+  Future<void> _openUrl(String value) async {
+    final uri = Uri.tryParse(value);
+    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
+      _showOpenFailure();
+      return;
+    }
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened) _showOpenFailure();
+    } catch (_) {
+      _showOpenFailure();
+    }
+  }
+
+  void _showOpenFailure() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xFF252033),
+        duration: const Duration(seconds: 3),
+        content: const BrandedNoticeContent(
+          child: Text('تعذر فتح الرابط. تحقق من اتصالك وحاول مرة ثانية.'),
+        ),
+      ));
+  }
+
+  @override
+  void dispose() {
+    _disposeRecognizers();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(children: _spans, style: widget.style),
+    textDirection: TextDirection.rtl,
+    textAlign: TextAlign.right,
+  );
 }
 
 class NewsAdminScreen extends StatefulWidget {
