@@ -66,12 +66,14 @@ class _ReviewQuizScreenState extends State<ReviewQuizScreen> {
   TextButton(onPressed:_back,child:const Text('العودة للمواد')),
  ]);
  Widget _quizView(ColorScheme cs){
-  if(_finished)return Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
+  if(_finished) {
+   return Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
    const Icon(Icons.emoji_events,size:60),const Text('أحسنت! أكملت التحدّي'),
    Text('نتيجتك: $_score من ${_questions.length}'),
    FilledButton(onPressed:()=>_start(_subject!,_chapter!),child:const Text('إعادة الفصل')),
    TextButton(onPressed:_back,child:const Text('اختيار مادة أخرى')),
   ]));
+  }
   final q=_questions[_index]; final answered=_selected!=null;
   return ListView(padding:const EdgeInsets.all(16),children:[
    Text('${_subject!.name} • $_chapter'),
