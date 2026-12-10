@@ -64,12 +64,12 @@ flutter:
     - assets/exams/الاجتماعيات/
     - assets/exams/الأحياء/
     - assets/exams/الفيزياء/
-    - assets/exams/sixth_primary/islamic/
-    - assets/exams/sixth_primary/arabic/
-    - assets/exams/sixth_primary/english/
-    - assets/exams/sixth_primary/mathematics/
-    - assets/exams/sixth_primary/science/
-    - assets/exams/sixth_primary/social_studies/
+    - assets/exams/sixth_primary/التربية_الإسلامية/
+    - assets/exams/sixth_primary/اللغة_العربية/
+    - assets/exams/sixth_primary/اللغة_الإنكليزية/
+    - assets/exams/sixth_primary/الرياضيات/
+    - assets/exams/sixth_primary/العلوم/
+    - assets/exams/sixth_primary/الاجتماعيات/
 
 flutter_launcher_icons:
   android: true
