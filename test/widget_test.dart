@@ -222,18 +222,19 @@ void main() {
 
 
   testWidgets('review quiz explains a wrong answer and reveals the correct one', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ReviewQuizScreen()));
-    await tester.tap(find.text('اللغة العربية'));
+    await tester.pumpWidget(const MaterialApp(
+      home: ReviewQuizScreen(stage: AcademicStage.primarySixth),
+    ));
+    await tester.tap(find.text('اللغة الإنكليزية'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('النحو: الجملة الفعلية'));
+    await tester.tap(find.text('Unit 1 – My family'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('مفعول به منصوب'));
+    await tester.tap(find.text('10'));
     await tester.pumpAndSettle();
 
-    expect(find.text('مو مشكلة، نتعلّم من الخطأ'), findsOneWidget);
-    expect(find.text('الإجابة الصحيحة: فاعل مرفوع'), findsOneWidget);
-    expect(find.textContaining('الطالبُ هو من قام بالفعل'), findsOneWidget);
+    expect(find.text('الإجابة الصحيحة: 12'), findsOneWidget);
+    expect(find.textContaining('يذكر النص: I am 12.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
