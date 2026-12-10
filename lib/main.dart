@@ -18,6 +18,7 @@ import 'student_tools.dart';
 import 'student_community.dart';
 import 'student_onboarding.dart';
 import 'exam_archive_data.dart';
+import 'sixth_primary_exam_archive.dart';
 import 'review_quiz.dart';
 import 'academic_stages.dart';
 import 'notifications/study_notification_service.dart';
@@ -4927,21 +4928,31 @@ class StageInternalArchiveScreen extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: const Text('المحتوى الداخلي المرفوع لهذه المادة'),
                 trailing: const Icon(Icons.arrow_outward_rounded),
-                onTap: () => showDialog<void>(
-                  context: context,
-                  builder: (dialogContext) => AlertDialog(
-                    title: BrandedDialogTitle(title: Text(subject.name)),
-                    content: const Text(
-                      'لا توجد حالياً صور أو ملفات لهذه المرحلة والمادة داخل مستودع التطبيق. '
-                      'ستظهر هنا مباشرة بعد رفع الملفات، بدون فتح روابط خارجية.',
-                      textDirection: TextDirection.rtl,
+                onTap: () {
+                  if (stage == AcademicStage.primarySixth && !isReview) {
+                    Navigator.push(context, MaterialPageRoute(
+                      builder: (_) => SixthPrimaryExamArchiveScreen(
+                        subject: subject.name,
+                      ),
+                    ));
+                    return;
+                  }
+                  showDialog<void>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      title: BrandedDialogTitle(title: Text(subject.name)),
+                      content: const Text(
+                        'لا توجد حالياً صور أو ملفات لهذه المرحلة والمادة داخل مستودع التطبيق. '
+                        'ستظهر هنا مباشرة بعد رفع الملفات، بدون فتح روابط خارجية.',
+                        textDirection: TextDirection.rtl,
+                      ),
+                      actions: [TextButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: const Text('حسناً'),
+                      )],
                     ),
-                    actions: [TextButton(
-                      onPressed: () => Navigator.pop(dialogContext),
-                      child: const Text('حسناً'),
-                    )],
-                  ),
-                ),
+                  );
+                },
               ),
             )),
           ],
