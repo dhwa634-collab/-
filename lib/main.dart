@@ -1713,20 +1713,13 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
           }),
           _HomeToolTile(icon: Icons.edit_note_rounded, title: 'مفكرة المراجعة', subtitle: 'أضف وعدّل ملاحظاتك', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudyNotesScreen()))),
           _HomeToolTile(icon: Icons.bookmarks_rounded, title: 'المحفوظات', subtitle: 'أوراقك المحفوظة', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Saved(onOpenCatalog: widget.onAll)))),
-          _HomeToolTile(icon: Icons.quiz_rounded, title: 'مراجعة', subtitle: 'اختبر معلوماتك حسب الفصل', onTap: () {
+          _HomeToolTile(icon: Icons.quiz_rounded, title: 'مراجعة', subtitle: 'اختبر معلوماتك حسب الفصل', onTap: () async {
             final stage = AcademicStageController.current.value;
+            final registeredLabel = await _readRegisteredStageLabel();
+            final branch = registeredLabel.contains('الأدبي') ? 'الأدبي' : 'العلمي';
+            if (!context.mounted) return;
             Navigator.push(context, MaterialPageRoute(builder: (_) =>
-              stage == AcademicStage.intermediateThird
-                  ? const ReviewQuizScreen()
-                  : StageInternalArchiveScreen(
-                      stage: stage,
-                      subjects: (stage == AcademicStage.primarySixth
-                        ? sixthPrimarySubjects
-                        : (stage == AcademicStage.vocationalThird || stage == AcademicStage.vocationalSixth)
-                            ? vocationalCommonSubjects
-                            : sixthPreparatorySubjects),
-                      isReview: true,
-                    )));
+              ReviewQuizScreen(stage: stage, branch: branch)));
           }),
         ],
       ),
