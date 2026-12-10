@@ -64,6 +64,12 @@ flutter:
     - assets/exams/الاجتماعيات/
     - assets/exams/الأحياء/
     - assets/exams/الفيزياء/
+    - assets/exams/sixth_primary/islamic/
+    - assets/exams/sixth_primary/arabic/
+    - assets/exams/sixth_primary/english/
+    - assets/exams/sixth_primary/mathematics/
+    - assets/exams/sixth_primary/science/
+    - assets/exams/sixth_primary/social_studies/
 
 flutter_launcher_icons:
   android: true
