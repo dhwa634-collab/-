@@ -1,3 +1,4 @@
+// ignore_for_file: deprecated_member_use
 // Local offline review bank grounded in extracted textbook contents and tables of contents.
 import 'package:flutter/material.dart';
 import 'academic_stages.dart';
