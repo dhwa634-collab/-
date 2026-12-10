@@ -126,6 +126,7 @@ jobs:
         run: flutter pub get
       - name: Generate app icon and launch screen
         run: |
+          sudo add-apt-repository -y universe
           sudo apt-get update -qq
           sudo apt-get install -y librsvg2-bin
           mkdir -p assets/brand
