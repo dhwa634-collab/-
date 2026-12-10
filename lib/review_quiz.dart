@@ -13,10 +13,30 @@ class _ReviewQuizScreenState extends State<ReviewQuizScreen> {
  List<ReviewSubject> get _subjects=>reviewSubjectsFor(widget.stage,branch:widget.branch);
  List<ReviewQuestion> get _questions=>_subject==null||_chapter==null?const[]:_subject!.chapters[_chapter!]??const[];
  String get _stageTitle=>widget.stage==AcademicStage.preparatorySixth?'السادس ${widget.branch}':widget.stage.label;
- void _start(ReviewSubject s,String c)=>setState(()=>{_subject=s,_chapter=c,_index=0,_selected=null,_score=0,_finished=false});
- void _back()=>setState(()=>{_subject=null,_chapter=null,_index=0,_selected=null,_score=0,_finished=false});
- void _choose(int i){if(_selected!=null)return;setState(()=>{_selected=i;if(i==_questions[_index].correctIndex)_score++;});}
- void _next(){if(_index+1>=_questions.length){setState(()=>_finished=true);}else{setState(()=>{_index++;_selected=null;});}}
+ void _start(ReviewSubject s,String c) {
+  setState(() {
+   _subject=s; _chapter=c; _index=0; _selected=null; _score=0; _finished=false;
+  });
+ }
+ void _back() {
+  setState(() {
+   _subject=null; _chapter=null; _index=0; _selected=null; _score=0; _finished=false;
+  });
+ }
+ void _choose(int i) {
+  if(_selected!=null)return;
+  setState(() {
+   _selected=i;
+   if(i==_questions[_index].correctIndex) _score++;
+  });
+ }
+ void _next() {
+  if(_index+1>=_questions.length) {
+   setState(()=>_finished=true);
+  } else {
+   setState(() { _index++; _selected=null; });
+  }
+ }
  @override Widget build(BuildContext context){
   final cs=Theme.of(context).colorScheme;
   return Directionality(textDirection:TextDirection.rtl,child:Scaffold(
