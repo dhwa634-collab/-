@@ -1,3 +1,5 @@
+// ignore_for_file: deprecated_member_use
+
 import 'package:flutter/material.dart';
 
 /// أرشيف صور أسئلة السادس الابتدائي. مصدر الصور هو مجلدات المواد داخل assets.
@@ -176,7 +178,7 @@ class _SixthPrimaryExamArchiveScreenState
                     style: const TextStyle(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
-                    value: _year,
+                    initialValue: _year,
                     decoration: const InputDecoration(
                       border: OutlineInputBorder(),
                     ),
