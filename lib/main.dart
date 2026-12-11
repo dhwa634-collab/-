@@ -4660,7 +4660,7 @@ class _MoreAccountSectionState extends State<MoreAccountSection> {
           : detail);
       }
 
-      await signOutStudentSession();
+      await clearDeletedStudentSession();
       await _clearDeletedAccountLocalData(user.id, user.email);
       _showMessage('تم حذف حسابك وبياناته بنجاح.');
     } catch (error) {
