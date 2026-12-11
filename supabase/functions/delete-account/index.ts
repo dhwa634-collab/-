@@ -19,7 +19,7 @@ async function collectUserIds(
   const ids: string[] = [];
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
-    let request = admin.from(table).select("id");
+    let request = admin.from(table).select("id").order("id", { ascending: true });
     if (table === "chat_messages") request = request.eq("user_id", userId);
     else request = request.or(`sender_id.eq.${userId},receiver_id.eq.${userId}`);
     const { data, error } = await request.range(offset, offset + pageSize - 1);
