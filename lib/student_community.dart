@@ -1163,7 +1163,7 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
   late final StreamSubscription<List<Map<String,dynamic>>> _dmReactionSubscription;
   bool get _dmSelectionMode => _selectedDmIds.isNotEmpty;
   Widget _dmSelectionToolbar(ColorScheme colors) => Row(mainAxisSize:MainAxisSize.min,children:[IconButton(tooltip:'إلغاء التحديد',onPressed:()=>setState(()=>_selectedDmIds.clear()),icon:const Icon(Icons.close_rounded)),Text(_selectedDmIds.length.toString(),style:const TextStyle(fontWeight:FontWeight.w900)),IconButton(tooltip:'نسخ',onPressed:_copySelectedDm,icon:const Icon(Icons.copy_rounded)),IconButton(tooltip:'تعديل',onPressed:_canEditSelectedDm?_editSelectedDm:null,icon:const Icon(Icons.edit_rounded)),IconButton(tooltip:'حذف',onPressed:_deleteSelectedDm,icon:Icon(Icons.delete_outline_rounded,color:colors.error))]);
-  bool get _canEditSelectedDm => _selectedDmIds.length==1 && _selectedDmRows[_selectedDmIds.first]?['sender_id']==me && !((_selectedDmRows[_selectedDmIds.first]?['body']?.toString()??'').startsWith('[['));
+  bool get _canEditSelectedDm => _selectedDmIds.length==1 && _selectedDmRows[_selectedDmIds.first]?['sender_id']==me && _selectedDmRows[_selectedDmIds.first]?['deleted_at']==null && !((_selectedDmRows[_selectedDmIds.first]?['body']?.toString()??'').startsWith('[['));
 
   final input=TextEditingController();
   final FocusNode inputFocus = FocusNode();
@@ -1286,11 +1286,92 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
   Stream<List<Map<String,dynamic>>> stream()=>_db.from('direct_messages').stream(primaryKey:['id']).order('created_at',ascending:true).map((items){final seen=<String>{};return items.where((r)=>((r['sender_id']==me&&r['receiver_id']==widget.otherUserId)||(r['sender_id']==widget.otherUserId&&r['receiver_id']==me))&&seen.add(r['id'].toString())).toList();});
   Future<bool> refreshBlockStatus()async{final user=me;if(user==null)return true;try{final rows=await _db.from('user_blocks').select('blocker_id,blocked_id').or('and(blocker_id.eq.$user,blocked_id.eq.${widget.otherUserId}),and(blocker_id.eq.${widget.otherUserId},blocked_id.eq.$user)');final value=(rows as List).isNotEmpty;if(mounted)setState(()=>blocked=value);return value;}catch(_){return blocked;}}
   Future<void> markIncomingAsRead()async{final user=me;if(user==null)return;try{await _db.rpc('mark_direct_messages_read',params:{'p_sender_id':widget.otherUserId});}catch(error){debugPrint('Mark private messages read failed: $error');}}
-  void _toggleDmSelection(Map<String,dynamic> row){final id=row['id']?.toString();if(id==null||id.startsWith('local-'))return;setState((){if(_selectedDmIds.remove(id)){_selectedDmRows.remove(id);}else{_selectedDmIds.add(id);_selectedDmRows[id]=Map<String,dynamic>.from(row);}});}
+  void _toggleDmSelection(Map<String,dynamic> row){final id=row['id']?.toString();if(id==null||id.startsWith('local-')||row['deleted_at']!=null)return;setState((){if(_selectedDmIds.remove(id)){_selectedDmRows.remove(id);}else{_selectedDmIds.add(id);_selectedDmRows[id]=Map<String,dynamic>.from(row);}});}
   Future<void> _copySelectedDm() async {final text=_selectedDmIds.map((id)=>(_selectedDmRows[id]?['body']??'').toString()).where((v)=>v.trim().isNotEmpty&&!v.startsWith('[[')).join('\n');if(text.isEmpty)return;await Clipboard.setData(ClipboardData(text:text));if(mounted){setState(()=>_selectedDmIds.clear());_selectedDmRows.clear();ScaffoldMessenger.of(context).showSnackBar( SnackBar(content:BrandedNoticeContent(child: Text('تم نسخ الرسائل المحددة.'))));}}
+  String _dmDeleteLabel(Map<String, dynamic> row) {
+    if (row['sender_id'] == me) return 'رسالتك';
+    final senderId = row['sender_id']?.toString() ?? '';
+    final senderName = _participantNames[senderId] ?? _resolvedOtherName;
+    return 'الرسالة الواردة من $senderName';
+  }
+
+  Future<void> _softDeleteDmMessages(
+    List<String> ids, {
+    required List<Map<String, dynamic>> rows,
+  }) async {
+    final user = me;
+    if (user == null || ids.isEmpty) return;
+    final deletedAt = DateTime.now().toUtc().toIso8601String();
+    try {
+      final result = await _db
+          .from('direct_messages')
+          .update({'deleted_at': deletedAt, 'deleted_by': user})
+          .inFilter('id', ids)
+          .isFilter('deleted_at', null)
+          .select('id');
+      final changedIds = (result as List)
+          .map((item) => item['id'].toString())
+          .toSet();
+      if (!mounted) return;
+      if (changedIds.isEmpty) {
+        setState(() {
+          _selectedDmIds.removeAll(ids);
+          for (final id in ids) {
+            _selectedDmRows.remove(id);
+          }
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: BrandedNoticeContent(
+            child: Text('الرسائل المحددة محذوفة مسبقاً.'),
+          )),
+        );
+        return;
+      }
+      setState(() {
+        for (final collection in <List<Map<String, dynamic>>>[
+          _cachedMessages,
+          _optimisticMessages,
+        ]) {
+          for (final row in collection) {
+            if (changedIds.contains(row['id']?.toString())) {
+              row['deleted_at'] = deletedAt;
+              row['deleted_by'] = user;
+              row['body'] = 'تم حذف الرسالة';
+              row['edited_at'] = null;
+            }
+          }
+        }
+        _selectedDmIds.removeAll(ids);
+        for (final id in ids) {
+          _selectedDmRows.remove(id);
+        }
+      });
+      await _saveDmCache(_cachedMessages);
+      final message = rows.length == 1
+          ? 'تم حذف ${_dmDeleteLabel(rows.first)}.'
+          : 'تم حذف ${changedIds.length} رسائل محددة.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: BrandedNoticeContent(child: Text(message))),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: BrandedNoticeContent(
+          child: Text('تعذر حذف الرسائل: $error'),
+        )),
+      );
+    }
+  }
+
   Future<void> _deleteSelectedDm() async {
-    final ids = _selectedDmIds
-        .where((id) => _selectedDmRows[id]?['sender_id'] == me)
+    final selectedRows = _selectedDmIds
+        .map((id) => _selectedDmRows[id])
+        .whereType<Map<String, dynamic>>()
+        .where((row) => row['deleted_at'] == null)
+        .toList();
+    final ids = selectedRows
+        .map((row) => row['id'].toString())
+        .where((id) => !id.startsWith('local-'))
         .toList();
     if (ids.isEmpty) {
       setState(() => _selectedDmIds.clear());
@@ -1298,63 +1379,45 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
       inputFocus.unfocus();
       return;
     }
-
     inputFocus.unfocus();
     FocusManager.instance.primaryFocus?.unfocus();
+    final singleLabel = selectedRows.length == 1
+        ? _dmDeleteLabel(selectedRows.first)
+        : null;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          title: BrandedDialogTitle(title: const Text('حذف الرسائل المحددة؟')),
-          content: Text('سيتم حذف ${ids.length} رسالة.'),
+          title: BrandedDialogTitle(
+            title: Text(singleLabel == null
+                ? 'حذف الرسائل المحددة؟'
+                : 'حذف $singleLabel؟'),
+          ),
+          content: Text(singleLabel == null
+              ? 'سيتم حذف ${ids.length} رسالة وتظهر عبارة «تم حذف الرسالة» مكانها لدى الطرفين.'
+              : 'ستظهر عبارة «تم حذف الرسالة» مكانها لدى الطرفين.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('حذف'),
+            ),
           ],
         ),
       ),
     );
-    if (!mounted) return;
-    inputFocus.unfocus();
-    FocusManager.instance.primaryFocus?.unfocus();
-    if (ok != true) return;
-
-    setState(() => _deletingMessageIds.addAll(ids));
-    await Future<void>.delayed(const Duration(milliseconds: 360));
-    try {
-      await _db.from('direct_messages').delete().inFilter('id', ids).eq('sender_id', me!);
-      if (!mounted) return;
-      setState(() {
-        _selectedDmIds.clear();
-        _deletingMessageIds.removeAll(ids);
-      });
-      _selectedDmRows.clear();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          inputFocus.unfocus();
-          FocusManager.instance.primaryFocus?.unfocus();
-        }
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: BrandedNoticeContent(child: Text('تم حذف الرسائل المحددة.'))),
-      );
-    } catch (e) {
-      if (mounted) {
-        setState(() => _deletingMessageIds.removeAll(ids));
-        inputFocus.unfocus();
-        FocusManager.instance.primaryFocus?.unfocus();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: BrandedNoticeContent(child: Text('تعذر حذف الرسائل: $e'))),
-        );
-      }
-    }
+    if (!mounted || ok != true) return;
+    await _softDeleteDmMessages(ids, rows: selectedRows);
   }
   Future<void> _editSelectedDm() async {if(!_canEditSelectedDm)return;_beginDmEdit(_selectedDmRows[_selectedDmIds.first]!);}
   Future<void> _showDmReactionPicker(Map<String,dynamic> row) async {final id=row['id']?.toString(),user=me;if(id==null||user==null||id.startsWith('local-'))return;final emoji=await showModalBottomSheet<String>(context:context,builder:(ctx)=>Directionality(textDirection:TextDirection.rtl,child:SafeArea(child:Padding(padding:const EdgeInsets.all(18),child:Wrap(alignment:WrapAlignment.center,spacing:12,children:['❤️','👍','😂','🔥','💙','👏','🌟','🥰'].map((e)=>InkWell(onTap:()=>Navigator.pop(ctx,e),child:Padding(padding:const EdgeInsets.all(8),child:Text(e,style:const TextStyle(fontSize:30))))).toList())))));if(emoji==null||!mounted)return;try{final old=await _db.from('direct_message_reactions').select('id,emoji').eq('direct_message_id',id).eq('user_id',user).maybeSingle();if(old?['emoji']==emoji){await _db.from('direct_message_reactions').delete().eq('id',old!['id']).eq('user_id',user);}else{await _db.from('direct_message_reactions').upsert({'direct_message_id':id,'user_id':user,'emoji':emoji},onConflict:'direct_message_id,user_id');}}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:BrandedNoticeContent(child: Text('تعذر تسجيل التفاعل: $e'))));}}
   Widget _buildDmReactions(String id,ColorScheme colors){final list=_dmReactions[id]??const [];if(list.isEmpty)return const SizedBox.shrink();final counts=<String,int>{};final mine=<String>{};for(final r in list){final e=r['emoji']?.toString()??'';if(e.isEmpty)continue;counts[e]=(counts[e]??0)+1;if(r['user_id']==me)mine.add(e);}return Padding(padding:const EdgeInsets.only(top:5),child:Wrap(spacing:5,children:counts.entries.map((e)=>InkWell(onTap:()async{final user=me;if(user==null)return;try{final old=await _db.from('direct_message_reactions').select('id,emoji').eq('direct_message_id',id).eq('user_id',user).maybeSingle();if(old?['emoji']==e.key){await _db.from('direct_message_reactions').delete().eq('id',old!['id']).eq('user_id',user);}else{await _db.from('direct_message_reactions').upsert({'direct_message_id':id,'user_id':user,'emoji':e.key},onConflict:'direct_message_id,user_id');}}catch(err){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:BrandedNoticeContent(child: Text('تعذر تحديث التفاعل: $err'))));}},child:Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:3),decoration:BoxDecoration(color:mine.contains(e.key)?colors.primaryContainer:colors.surfaceContainerHighest,borderRadius:BorderRadius.circular(15)),child:Text('${e.key} ${e.value}',style:TextStyle(color:colors.onSurface,fontSize:12))))).toList()));}
   Future<void> _privateMessageActions(Map<String,dynamic> row) async {
-    if (row['sender_id'] != me) return;
+    if (row['sender_id'] != me || row['deleted_at'] != null) return;
     final action = await showModalBottomSheet<String>(context: context, builder: (ctx) =>
       Directionality(textDirection: TextDirection.rtl, child: SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
         ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('تعديل الرسالة'), onTap: () => Navigator.pop(ctx, 'edit')),
@@ -1365,21 +1428,16 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
       _beginDmEdit(row);
     } else if (action == 'delete') {
       final ok = await showDialog<bool>(context: context, builder: (ctx) => Directionality(textDirection: TextDirection.rtl,
-        child: AlertDialog(title: BrandedDialogTitle(title: const Text('حذف الرسالة؟')), content: const Text('سيتم حذفها من المحادثة لدى الطرفين.'),
+        child: AlertDialog(title: BrandedDialogTitle(title: const Text('حذف الرسالة؟')), content: const Text('ستظهر عبارة «تم حذف الرسالة» مكانها لدى الطرفين.'),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
             FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف'))])));
       if (ok == true) {
-        final id = row['id'].toString();
-        if (mounted) setState(() => _deletingMessageIds.add(id));
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-        try { await _db.from('direct_messages').delete().eq('id', id).eq('sender_id', me!); }
-        catch (e) { if (mounted) { setState(() => _deletingMessageIds.remove(id)); ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: BrandedNoticeContent(child: Text('تعذر حذف الرسالة: $e')))); } }
+        await _softDeleteDmMessages([row['id'].toString()], rows: [row]);
       }
     }
   }
   final List<Map<String, dynamic>> _optimisticMessages = [];
   final Map<String, String> _stableMessageRenderIds = {};
-  final Set<String> _deletingMessageIds = {};
 
   List<Map<String, dynamic>> _mergeOptimisticMessages(
     List<Map<String, dynamic>> remote,
@@ -1910,17 +1968,17 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
                     itemBuilder: (context, index) {
                       final row = items[index];
                       final mine = row['sender_id'] == me;
+                      final isDeleted = row['deleted_at'] != null;
                       return AnimatedOpacity(
                         key: ValueKey('dm-message-${row['_render_id'] ?? row['id']}'),
-                        opacity: _deletingMessageIds.contains(row['id'].toString()) ? 0 : 1,
+                        opacity: 1,
                         duration: const Duration(milliseconds: 360),
                         child: AnimatedSlide(
-                          offset: _deletingMessageIds.contains(row['id'].toString())
-                            ? const Offset(0.32, 0) : Offset.zero,
+                          offset: Offset.zero,
                           duration: const Duration(milliseconds: 360),
                           curve: Curves.easeInCubic,
                           child: AnimatedScale(
-                            scale: _deletingMessageIds.contains(row['id'].toString()) ? 0.82 : 1,
+                            scale: 1,
                             duration: const Duration(milliseconds: 360),
                             child: Align(
                         alignment: mine
@@ -1939,9 +1997,9 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
                             ),
                           ),
                           child: GestureDetector(
-                            onTap: () => _dmSelectionMode ? _toggleDmSelection(row) : _showDmReactionPicker(row),
-                            onLongPress: () => _toggleDmSelection(row),
-                            onDoubleTap: mine ? () => _privateMessageActions(row) : null,
+                            onTap: isDeleted ? null : () => _dmSelectionMode ? _toggleDmSelection(row) : _showDmReactionPicker(row),
+                            onLongPress: isDeleted ? null : () => _toggleDmSelection(row),
+                            onDoubleTap: mine && !isDeleted ? () => _privateMessageActions(row) : null,
                             child: Stack(
                               clipBehavior: Clip.none,
                               children: [
@@ -1982,7 +2040,29 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
+                                  if (isDeleted)
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.delete_outline_rounded,
+                                          size: 15,
+                                          color: colors.onSurfaceVariant.withValues(alpha: 0.72),
+                                        ),
+                                        const SizedBox(width: 7),
+                                        Text(
+                                          'تم حذف الرسالة',
+                                          style: TextStyle(
+                                            color: colors.onSurfaceVariant.withValues(alpha: 0.82),
+                                            fontSize: 13,
+                                            fontStyle: FontStyle.italic,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  else ...[
+Row(
                                     mainAxisSize: MainAxisSize.min,
                                     crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
@@ -2035,14 +2115,15 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
                                       ],
                                     ],
                                   ),
-                                  _buildDmReactions(row['id'].toString(),colors),
+                                    _buildDmReactions(row['id'].toString(),colors),
+                                  ],
                                 ],
                               ),
                                   ),
                                 ),
                                 Positioned(
-                                    left: mine ? null : -28,
-                                    right: mine ? -28 : null,
+                                    left: mine ? -28 : null,
+                                    right: mine ? null : -28,
                                     top: 14,
                                     child: AnimatedSwitcher(
                                       duration: const Duration(milliseconds: 190),
@@ -2056,7 +2137,7 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
                                           child: child,
                                         ),
                                       ),
-                                      child: _dmSelectionMode ? Icon(_selectedDmIds.contains(row['id'].toString()) ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, key: ValueKey('dm-check-${_selectedDmIds.contains(row['id'].toString())}'), color: _selectedDmIds.contains(row['id'].toString()) ? colors.primary : colors.outline, size: 21) : const SizedBox(key: ValueKey('dm-selection-circle-hidden'), width: 21, height: 21),
+                                      child: _dmSelectionMode && !isDeleted ? Icon(_selectedDmIds.contains(row['id'].toString()) ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, key: ValueKey('dm-check-${_selectedDmIds.contains(row['id'].toString())}'), color: _selectedDmIds.contains(row['id'].toString()) ? colors.primary : colors.outline, size: 21) : const SizedBox(key: ValueKey('dm-selection-circle-hidden'), width: 21, height: 21),
                                     ),
                                   ),
                               ],
