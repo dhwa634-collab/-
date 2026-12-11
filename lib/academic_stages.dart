@@ -17,7 +17,10 @@ enum AcademicStage {
       if (stage.name == value) return stage;
     }
     switch (value) {
-      case 'preparatorySixth': return fromProfileLabel(legacyLabel);
+      case 'preparatorySixth':
+        return legacyLabel?.trim() == 'السادس الأدبي'
+            ? AcademicStage.sixthLiterary
+            : AcademicStage.sixthScientific;
       case 'vocationalThird': return AcademicStage.intermediateThird;
       case 'vocationalSixth': return AcademicStage.sixthScientific;
       default: return fromProfileLabel(legacyLabel);
