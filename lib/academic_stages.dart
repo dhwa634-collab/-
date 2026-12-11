@@ -124,23 +124,28 @@ const List<StageSubjectInfo> sixthScientificSubjects = [
 
 const List<StageSubjectInfo> sixthLiterarySubjects = [
   StageSubjectInfo('التربية الإسلامية', Icons.mosque_rounded, Color(0xFF16866A),
-    assetPath: 'assets/books/six_literary/التربية الإسلامية/islamic.pdf'),
+    assetPath: 'assets/books/six_literary/التربية الإسلامية/كتاب الاسلامية السادس الاعدادي.pdf'),
   StageSubjectInfo('اللغة العربية', Icons.menu_book_rounded, Color(0xFFB76E24),
-    assetPath: 'assets/books/six_literary/اللغة العربية/arabic_part1.pdf',
+    assetPath: 'assets/books/six_literary/اللغة العربية/كتاب العربي السادس الاعدادي الجزء الاول.pdf',
     additionalAssetPaths: [
-      'assets/books/six_literary/اللغة العربية/arabic_part2.pdf',
+      'assets/books/six_literary/اللغة العربية/كتاب العربي السادس الاعدادي الجزء الثاني.pdf',
     ],
     edition: 'الجزآن'),
   StageSubjectInfo('اللغة الإنكليزية', Icons.translate_rounded, Color(0xFF5267C9),
-    assetPath: 'assets/books/six_literary/اللغة الإنكليزية/english_literature.pdf'),
+    assetPath: 'assets/books/six_literary/اللغة الإنكليزية/كتاب الطالب السادس الاعدادي_compressed-1-60-1-30.pdf',
+    additionalAssetPaths: [
+      'assets/books/six_literary/اللغة الإنكليزية/كتاب الطالب السادس الاعدادي_compressed-1-60-31-60.pdf',
+      'assets/books/six_literary/اللغة الإنكليزية/كتاب الطالب السادس الاعدادي_compressed-61-119.pdf',
+    ],
+    edition: 'كتاب الطالب - ثلاثة أجزاء'),
   StageSubjectInfo('الرياضيات', Icons.functions_rounded, Color(0xFF7A52C7),
-    assetPath: 'assets/books/six_literary/الرياضيات/mathematics.pdf'),
+    assetPath: 'assets/books/six_literary/الرياضيات/كتاب الرياضيات السادس الادبي.pdf'),
   StageSubjectInfo('التاريخ', Icons.history_edu_rounded, Color(0xFF9B6842),
-    assetPath: 'assets/books/six_literary/التاريخ/history.pdf'),
+    assetPath: 'assets/books/six_literary/التاريخ/كتاب التاريخ السادس الادبي.pdf'),
   StageSubjectInfo('الجغرافية', Icons.public_rounded, Color(0xFFB65C69),
-    assetPath: 'assets/books/six_literary/الجغرافية/geography.pdf'),
+    assetPath: 'assets/books/six_literary/الجغرافية/كتاب الجغرافية السادس الادبي.pdf'),
   StageSubjectInfo('الاقتصاد', Icons.account_balance_rounded, Color(0xFF268477),
-    assetPath: 'assets/books/six_literary/الاقتصاد/economics.pdf'),
+    assetPath: 'assets/books/six_literary/الاقتصاد/كتاب الاقتصاد السادس الادبي.pdf'),
 ];
 
 const String sixthPrimaryArchiveUrl =
