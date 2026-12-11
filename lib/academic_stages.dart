@@ -124,26 +124,23 @@ const List<StageSubjectInfo> sixthScientificSubjects = [
 
 const List<StageSubjectInfo> sixthLiterarySubjects = [
   StageSubjectInfo('التربية الإسلامية', Icons.mosque_rounded, Color(0xFF16866A),
-    resourceUrl: 'https://iraqedu.net/كتاب-الاسلامية-للصف-السادس-الادبي/',
-    edition: '2025–2026'),
+    assetPath: 'assets/books/six_literary/islamic/islamic.pdf'),
   StageSubjectInfo('اللغة العربية', Icons.menu_book_rounded, Color(0xFFB76E24),
-    resourceUrl: 'https://iraqedu.net/كتب-السادس-الاعدادي/',
-    edition: 'الجزآن 2025–2026'),
+    assetPath: 'assets/books/six_literary/arabic/arabic_part1.pdf',
+    additionalAssetPaths: [
+      'assets/books/six_literary/arabic/arabic_part2.pdf',
+    ],
+    edition: 'الجزآن'),
   StageSubjectInfo('اللغة الإنكليزية', Icons.translate_rounded, Color(0xFF5267C9),
-    resourceUrl: 'https://iraqedu.net/كتاب-ادب-الانكليزي-السادس-الاعدادي/',
-    edition: '2026–2027'),
+    assetPath: 'assets/books/six_literary/english/english_literature.pdf'),
   StageSubjectInfo('الرياضيات', Icons.functions_rounded, Color(0xFF7A52C7),
-    resourceUrl: 'https://iraqedu.net/كتاب-الرياضيات-للصف-السادس-الادبي/',
-    edition: '2025–2026'),
+    assetPath: 'assets/books/six_literary/mathematics/mathematics.pdf'),
   StageSubjectInfo('التاريخ', Icons.history_edu_rounded, Color(0xFF9B6842),
-    resourceUrl: 'https://iraqedu.net/كتاب-التاريخ-للصف-السادس-الادبي/',
-    edition: '2025–2026'),
+    assetPath: 'assets/books/six_literary/history/history.pdf'),
   StageSubjectInfo('الجغرافية', Icons.public_rounded, Color(0xFFB65C69),
-    resourceUrl: 'https://iraqedu.net/كتاب-الجغرافية-للصف-السادس-الادبي/',
-    edition: '2025–2026'),
+    assetPath: 'assets/books/six_literary/geography/geography.pdf'),
   StageSubjectInfo('الاقتصاد', Icons.account_balance_rounded, Color(0xFF268477),
-    resourceUrl: 'https://iraqedu.net/كتاب-الاقتصاد-للصف-السادس-الادبي/',
-    edition: '2025–2026'),
+    assetPath: 'assets/books/six_literary/economics/economics.pdf'),
 ];
 
 const String sixthPrimaryArchiveUrl =
