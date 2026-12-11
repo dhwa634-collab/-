@@ -79,6 +79,38 @@ class _DeveloperBadge extends StatelessWidget {
 
 final _db = Supabase.instance.client;
 
+Future<bool> showStudentOnlineSafetyReminder(BuildContext context) async {
+  final accepted = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (dialogContext) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        icon: const Icon(Icons.shield_outlined, color: Color(0xFF2868D7)),
+        title: const Text('تذكير مهم لسلامة الطلاب'),
+        content: const Text(
+          'لا تشارك رقم هاتفك أو عنوانك أو موقعك أو اسم مدرستك أو صورك الخاصة '
+          'أو كلمة المرور أو رموز التحقق. لا ترسل أموالاً ولا تنتقل لمحادثات '
+          'خارج التطبيق مع أشخاص لا تعرفهم. إذا تعرضت لتنمر أو تهديد أو طلب '
+          'معلومات شخصية، أبلغ عن المستخدم واحظره وأخبر ولي أمرك أو شخصاً بالغاً تثق به.',
+          style: TextStyle(height: 1.65),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('رجوع'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('أفهم، متابعة'),
+          ),
+        ],
+      ),
+    ),
+  );
+  return accepted == true;
+}
+
 Future<void> signOutStudentSession() async {
   // Clear the Google account chooser state and the Supabase session locally.
   try {
@@ -264,6 +296,8 @@ Future<bool> confirmStudentSignOut(BuildContext context) async {
 /// Opens the public room directly while preserving the existing Google sign-in gate.
 Future<void> openStudentChat(BuildContext context) async {
   if (_db.auth.currentUser != null) {
+    final safe = await showStudentOnlineSafetyReminder(context);
+    if (!safe || !context.mounted) return;
     await Navigator.push(context, MaterialPageRoute(
       builder: (_) => const StudentChatScreen(),
     ));
@@ -288,6 +322,8 @@ Future<void> openStudentChat(BuildContext context) async {
     builder: (_) => const StudentGoogleLoginScreen(returnToCaller: true),
   ));
   if (signedIn == true && context.mounted && _db.auth.currentUser != null) {
+    final safe = await showStudentOnlineSafetyReminder(context);
+    if (!safe || !context.mounted) return;
     await Navigator.push(context, MaterialPageRoute(
       builder: (_) => const StudentChatScreen(),
     ));
@@ -914,7 +950,7 @@ class _StudentPublicProfileScreenState extends State<StudentPublicProfileScreen>
         ),
         const SizedBox(height:12),Row(mainAxisAlignment:MainAxisAlignment.center,children:[Flexible(child:Text(p!['display_name']?.toString()??'طالب',style:const TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w900))),if(p!['is_developer']==true)...[const SizedBox(width:6),const _DeveloperBadge(onPrimary:true)]]),const SizedBox(height:6),Text('@${p!['username']??'—'}',style:const TextStyle(color:Colors.white)),const SizedBox(height:12),Wrap(spacing:7,children:[_profileChip(context,Icons.school,p!['stage']?.toString()??'طالب'),_profileChip(context,Icons.workspace_premium,p!['badge']?.toString()??'طالب'),_profileChip(context,Icons.quiz,'النقاط: —')]) ])),
       const SizedBox(height:13),Card(color:const Color(0xFF112B45),elevation:0,child:Padding(padding:const EdgeInsets.all(17),child:Text((p!['bio']?.toString().trim().isNotEmpty??false)?p!['bio'].toString():'لم يضف نبذة شخصية بعد.',style:const TextStyle(color:Colors.white,height:1.6)))),
-      if(!own)...[if(blockedByThem)const Padding(padding:EdgeInsets.only(bottom:10),child:Text('هذا الطالب فعّل الحظر بينكما، لذلك المراسلة غير متاحة حالياً.',style:TextStyle(color:Color(0xFFFFC56B)))),Row(children:[Expanded(child:FilledButton.icon(onPressed:blocked||blockBusy?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>StudentDirectMessageScreen(otherUserId:widget.userId,otherName:p!['display_name']?.toString()??'طالب',otherAvatar:av))),icon:const Icon(Icons.chat_bubble_outline),label:const Text('مراسلة'))),const SizedBox(width:8),OutlinedButton.icon(onPressed:blockBusy?null:toggleBlock,icon:blockBusy?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):Icon(blockedByMe?Icons.lock_open_rounded:Icons.block),label:Text(blockedByMe?'إلغاء الحظر':'حظر'))])],
+      if(!own)...[if(blockedByThem)const Padding(padding:EdgeInsets.only(bottom:10),child:Text('هذا الطالب فعّل الحظر بينكما، لذلك المراسلة غير متاحة حالياً.',style:TextStyle(color:Color(0xFFFFC56B)))),Row(children:[Expanded(child:FilledButton.icon(onPressed:blocked||blockBusy?null:()async{final safe=await showStudentOnlineSafetyReminder(context);if(!safe||!context.mounted)return;await Navigator.push(context,MaterialPageRoute(builder:(_)=>StudentDirectMessageScreen(otherUserId:widget.userId,otherName:p!['display_name']?.toString()??'طالب',otherAvatar:av)));},icon:const Icon(Icons.chat_bubble_outline),label:const Text('مراسلة'))),const SizedBox(width:8),OutlinedButton.icon(onPressed:blockBusy?null:toggleBlock,icon:blockBusy?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):Icon(blockedByMe?Icons.lock_open_rounded:Icons.block),label:Text(blockedByMe?'إلغاء الحظر':'حظر'))])],
     ])));
   }
 }
@@ -5451,16 +5487,19 @@ class _StudentDirectInboxScreenState extends State<StudentDirectInboxScreen> {
                         style: TextStyle(color: colors.onPrimary, fontSize: 10, fontWeight: FontWeight.w900)),
                     ) : const Icon(Icons.chevron_left_rounded),
                     onLongPress: () => setState(() => _selectedConversationId = userId),
-                    onTap: () {
+                    onTap: () async {
                       if (_selectedConversationId != null) {
                         setState(() => _selectedConversationId = userId);
                         return;
                       }
-                      Navigator.push(context, MaterialPageRoute(
+                      final safe = await showStudentOnlineSafetyReminder(context);
+                      if (!safe || !context.mounted) return;
+                      await Navigator.push(context, MaterialPageRoute(
                         builder: (_) => StudentDirectMessageScreen(
                           otherUserId: userId, otherName: name, otherAvatar: avatar,
                         ),
-                      )).then((_) => _load());
+                      ));
+                      if (mounted) await _load();
                     },
                   );
                 },
