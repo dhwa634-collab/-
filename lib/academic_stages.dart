@@ -124,23 +124,23 @@ const List<StageSubjectInfo> sixthScientificSubjects = [
 
 const List<StageSubjectInfo> sixthLiterarySubjects = [
   StageSubjectInfo('التربية الإسلامية', Icons.mosque_rounded, Color(0xFF16866A),
-    assetPath: 'assets/books/six_literary/islamic/islamic.pdf'),
+    assetPath: 'assets/books/six_literary/التربية الإسلامية/islamic.pdf'),
   StageSubjectInfo('اللغة العربية', Icons.menu_book_rounded, Color(0xFFB76E24),
-    assetPath: 'assets/books/six_literary/arabic/arabic_part1.pdf',
+    assetPath: 'assets/books/six_literary/اللغة العربية/arabic_part1.pdf',
     additionalAssetPaths: [
-      'assets/books/six_literary/arabic/arabic_part2.pdf',
+      'assets/books/six_literary/اللغة العربية/arabic_part2.pdf',
     ],
     edition: 'الجزآن'),
   StageSubjectInfo('اللغة الإنكليزية', Icons.translate_rounded, Color(0xFF5267C9),
-    assetPath: 'assets/books/six_literary/english/english_literature.pdf'),
+    assetPath: 'assets/books/six_literary/اللغة الإنكليزية/english_literature.pdf'),
   StageSubjectInfo('الرياضيات', Icons.functions_rounded, Color(0xFF7A52C7),
-    assetPath: 'assets/books/six_literary/mathematics/mathematics.pdf'),
+    assetPath: 'assets/books/six_literary/الرياضيات/mathematics.pdf'),
   StageSubjectInfo('التاريخ', Icons.history_edu_rounded, Color(0xFF9B6842),
-    assetPath: 'assets/books/six_literary/history/history.pdf'),
+    assetPath: 'assets/books/six_literary/التاريخ/history.pdf'),
   StageSubjectInfo('الجغرافية', Icons.public_rounded, Color(0xFFB65C69),
-    assetPath: 'assets/books/six_literary/geography/geography.pdf'),
+    assetPath: 'assets/books/six_literary/الجغرافية/geography.pdf'),
   StageSubjectInfo('الاقتصاد', Icons.account_balance_rounded, Color(0xFF268477),
-    assetPath: 'assets/books/six_literary/economics/economics.pdf'),
+    assetPath: 'assets/books/six_literary/الاقتصاد/economics.pdf'),
 ];
 
 const String sixthPrimaryArchiveUrl =
