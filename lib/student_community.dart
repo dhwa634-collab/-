@@ -1347,6 +1347,7 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
         }
       });
       await _saveDmCache(_cachedMessages);
+      if (!mounted) return;
       final message = rows.length == 1
           ? 'تم حذف ${_dmDeleteLabel(rows.first)}.'
           : 'تم حذف ${changedIds.length} رسائل محددة.';
