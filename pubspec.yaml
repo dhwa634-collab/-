@@ -57,6 +57,7 @@ flutter:
     - assets/books/six_scientific/physics.pdf
     - assets/books/six_scientific/كتاب الكيمياء السادس العلمي.pdf
     - assets/books/six_scientific/biology.pdf
+    - assets/books/six_literary/
     - assets/exams/chemistry/
     - assets/exams/arabic/
     - assets/exams/اللغة_الإنكليزية/
