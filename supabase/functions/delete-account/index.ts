@@ -37,14 +37,14 @@ async function removeUserStorage(
       if (entries.length < 100) break;
       offset += entries.length;
     }
-    for (let index = 0; index < paths.length; index += 100) {
-      const { error: removeError } = await bucket.remove(paths.slice(index, index + 100));
-      if (removeError) throw new Error(`تعذر حذف ملفات ${bucketName}: ${removeError.message}`);
-    }
     return paths;
   }
 
-  await collect(userId);
+  const paths = await collect(userId);
+  for (let index = 0; index < paths.length; index += 100) {
+    const { error: removeError } = await bucket.remove(paths.slice(index, index + 100));
+    if (removeError) throw new Error(`تعذر حذف ملفات ${bucketName}: ${removeError.message}`);
+  }
 }
 
 Deno.serve(async (req: Request) => {
