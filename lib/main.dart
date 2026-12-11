@@ -4538,6 +4538,60 @@ class _MoreAccountSectionState extends State<MoreAccountSection> {
       ));
   }
 
+  Future<void> _clearDeletedAccountLocalData(
+    String userId,
+    String? email,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // Remove only this account's cached profile fields; keep app preferences
+    // and saved study materials on the device.
+    for (final key in [
+      'dalilak_student_display_name_v1',
+      'dalilak_student_username_v1',
+      'dalilak_student_age_band_v1',
+      'dalilak_student_gender_v1',
+      'dalilak_student_stage_v1',
+      'dalilak_student_stage_label_v1',
+      'ai_answer_reports_v1',
+    ]) {
+      await prefs.remove(key);
+    }
+
+    // Remove local private-message caches/outboxes involving this account.
+    for (final key in prefs.getKeys().toList()) {
+      final isDmCache = key.startsWith('dalilak_dm_cache_') ||
+          key.startsWith('dalilak_dm_outbox_');
+      if (isDmCache && key.contains(userId)) {
+        await prefs.remove(key);
+      }
+    }
+
+    // Preserve other remembered Google accounts for account switching.
+    final normalizedEmail = email?.trim().toLowerCase() ?? '';
+    if (normalizedEmail.isNotEmpty) {
+      final raw = prefs.getString(_knownAccountsKey);
+      final accounts = <Map<String, String>>[];
+      if (raw != null && raw.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is List) {
+            accounts.addAll(decoded.whereType<Map>().map(
+              (item) => Map<String, String>.from(item),
+            ));
+          }
+        } catch (_) {}
+      }
+      accounts.removeWhere((item) =>
+          (item['email'] ?? '').trim().toLowerCase() == normalizedEmail);
+      if (accounts.isEmpty) {
+        await prefs.remove(_knownAccountsKey);
+      } else {
+        await prefs.setString(_knownAccountsKey, jsonEncode(accounts));
+      }
+    }
+  }
+
   Future<void> _signOut() async {
     if (_busy) return;
     final confirmed = await confirmStudentSignOut(context);
@@ -4569,8 +4623,9 @@ class _MoreAccountSectionState extends State<MoreAccountSection> {
           icon: const Icon(Icons.warning_amber_rounded, color: Colors.redAccent),
           title: BrandedDialogTitle(title: const Text('حذف الحساب نهائياً؟')),
           content: const Text(
-            'سيتم حذف حسابك وملفك الشخصي ورسائلك وملفاتك الصوتية والملصقات '
-            'المرتبطة به من الخادم. لا يمكن التراجع عن هذه العملية.'),
+            'سيتم حذف حسابك وملفك الشخصي ورسائلك الجماعية والخاصة وتفاعلاتك '
+            'وإشعاراتك وملفاتك وصورك المرتبطة به من الخادم والجهاز. '
+            'لا يمكن التراجع عن هذه العملية.'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
@@ -4606,6 +4661,7 @@ class _MoreAccountSectionState extends State<MoreAccountSection> {
       }
 
       await signOutStudentSession();
+      await _clearDeletedAccountLocalData(user.id, user.email);
       _showMessage('تم حذف حسابك وبياناته بنجاح.');
     } catch (error) {
       _showMessage(
@@ -4681,6 +4737,9 @@ class PrivacyScreen extends StatelessWidget {
   static final Uri _policyUri = Uri.parse(
     'https://dhwa634-collab.github.io/wizariyat-privacy/',
   );
+  static final Uri _deleteRequestUri = Uri.parse(
+    'https://dhwa634-collab.github.io/wizariyat-privacy/delete-account.html',
+  );
 
   Future<void> _openFullPolicy(BuildContext context) async {
     try {
@@ -4697,6 +4756,30 @@ class PrivacyScreen extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar( SnackBar(
           content: BrandedNoticeContent(child: Text('تعذر فتح صفحة سياسة الخصوصية. حاول مرة ثانية.')),
+        ));
+      }
+    }
+  }
+
+  Future<void> _openDeleteRequest(BuildContext context) async {
+    try {
+      final opened = await launchUrl(
+        _deleteRequestUri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: BrandedNoticeContent(
+            child: Text('تعذر فتح صفحة طلب حذف الحساب. تحقق من اتصال الإنترنت.'),
+          ),
+        ));
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: BrandedNoticeContent(
+            child: Text('تعذر فتح صفحة طلب حذف الحساب. حاول مرة ثانية.'),
+          ),
         ));
       }
     }
@@ -4723,7 +4806,7 @@ class PrivacyScreen extends StatelessWidget {
                 Icon(Icons.privacy_tip_outlined, color: blue, size: 28),
                 SizedBox(width: 12),
                 Expanded(child: Text(
-                  'يمكنك الاطلاع على سياسة الخصوصية الكاملة والمحدّثة للتطبيق، بما في ذلك البيانات التي تتم معالجتها، والمساعد الذكي، والبلاغات، ومدة الاحتفاظ بالمعلومات.',
+                  'تعرّف على بيانات الحساب والملف الشخصي والمحادثات والوسائط والمساعد الذكي، وحقوقك في حذف الحساب والبيانات، وإرشادات سلامة الطلاب.',
                   style: TextStyle( height: 1.7),
                 )),
               ],
@@ -4738,6 +4821,19 @@ class PrivacyScreen extends StatelessWidget {
               subtitle: const Text('فتح النسخة المنشورة والمحدّثة'),
               trailing: const Icon(Icons.chevron_left),
               onTap: () => _openFullPolicy(context),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.delete_forever_outlined,
+                color: Colors.redAccent),
+              title: const Text('طلب حذف الحساب والبيانات',
+                style: TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: const Text(
+                'رابط خارجي لطلب الحذف إذا لم تتمكن من الدخول إلى التطبيق'),
+              trailing: const Icon(Icons.chevron_left),
+              onTap: () => _openDeleteRequest(context),
             ),
           ),
           const SizedBox(height: 12),
