@@ -11,6 +11,41 @@ function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
 }
 
+async function collectUserIds(
+  admin: ReturnType<typeof createClient>,
+  table: "chat_messages" | "direct_messages",
+  userId: string,
+): Promise<string[]> {
+  const ids: string[] = [];
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    let request = admin.from(table).select("id");
+    if (table === "chat_messages") request = request.eq("user_id", userId);
+    else request = request.or(`sender_id.eq.${userId},receiver_id.eq.${userId}`);
+    const { data, error } = await request.range(offset, offset + pageSize - 1);
+    if (error) throw new Error(table === "chat_messages"
+      ? "تعذر تجهيز رسائل الحساب للحذف."
+      : "تعذر تجهيز الرسائل الخاصة للحذف.");
+    const rows = data ?? [];
+    ids.push(...rows.map((row) => row.id).filter(Boolean));
+    if (rows.length < pageSize) break;
+  }
+  return ids;
+}
+
+async function deleteByIds(
+  admin: ReturnType<typeof createClient>,
+  table: "chat_reports" | "chat_message_reactions" | "direct_message_reactions",
+  column: "message_id" | "direct_message_id",
+  ids: string[],
+  errorMessage: string,
+) {
+  for (let index = 0; index < ids.length; index += 100) {
+    const { error } = await admin.from(table).delete().in(column, ids.slice(index, index + 100));
+    if (error) throw new Error(errorMessage);
+  }
+}
+
 async function removeUserStorage(
   admin: ReturnType<typeof createClient>,
   bucketName: string,
@@ -91,47 +126,34 @@ Deno.serve(async (req: Request) => {
       return json({ success: false, error: "لا يمكن حذف حساب المطوّر الأساسي المحجوز @1." }, 403);
     }
 
-    // Collect owned message IDs so dependent reports, reactions and replies are cleaned safely.
-    const { data: groupRows, error: groupReadError } = await admin
-      .from("chat_messages").select("id").eq("user_id", user.id);
-    if (groupReadError) throw new Error("تعذر تجهيز رسائل الحساب للحذف.");
-    const groupIds = (groupRows ?? []).map((row) => row.id).filter(Boolean);
-
-    const { data: dmRows, error: dmReadError } = await admin
-      .from("direct_messages").select("id")
-      .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`);
-    if (dmReadError) throw new Error("تعذر تجهيز الرسائل الخاصة للحذف.");
-    const dmIds = (dmRows ?? []).map((row) => row.id).filter(Boolean);
+    // Collect every owned message ID in pages so large accounts are fully cleaned.
+    const groupIds = await collectUserIds(admin, "chat_messages", user.id);
+    const dmIds = await collectUserIds(admin, "direct_messages", user.id);
 
     // Remove reports and reactions linked to the account or its group messages.
-    let query = admin.from("chat_reports").delete().eq("reporter_id", user.id);
-    const { error: ownReportsError } = await query;
+    const { error: ownReportsError } = await admin
+      .from("chat_reports").delete().eq("reporter_id", user.id);
     if (ownReportsError) throw new Error("تعذر حذف بلاغات الحساب.");
-    if (groupIds.length) {
-      const { error } = await admin.from("chat_reports").delete().in("message_id", groupIds);
-      if (error) throw new Error("تعذر حذف البلاغات المرتبطة برسائل الحساب.");
-    }
+    await deleteByIds(admin, "chat_reports", "message_id", groupIds,
+      "تعذر حذف البلاغات المرتبطة برسائل الحساب.");
 
     const { error: ownGroupReactionsError } = await admin
       .from("chat_message_reactions").delete().eq("user_id", user.id);
     if (ownGroupReactionsError) throw new Error("تعذر حذف تفاعلات الحساب.");
-    if (groupIds.length) {
-      const { error } = await admin.from("chat_message_reactions").delete().in("message_id", groupIds);
-      if (error) throw new Error("تعذر حذف التفاعلات المرتبطة برسائل الحساب.");
-      // Keep other students' replies, but detach them from the deleted messages.
-      const { error: repliesError } = await admin
-        .from("chat_messages").update({ reply_to_id: null }).in("reply_to_id", groupIds);
+    await deleteByIds(admin, "chat_message_reactions", "message_id", groupIds,
+      "تعذر حذف التفاعلات المرتبطة برسائل الحساب.");
+    // Keep other students' replies, but detach them from the deleted messages.
+    for (let index = 0; index < groupIds.length; index += 100) {
+      const { error: repliesError } = await admin.from("chat_messages")
+        .update({ reply_to_id: null }).in("reply_to_id", groupIds.slice(index, index + 100));
       if (repliesError) throw new Error("تعذر تنظيف الردود المرتبطة برسائل الحساب.");
     }
 
     const { error: ownDmReactionsError } = await admin
       .from("direct_message_reactions").delete().eq("user_id", user.id);
     if (ownDmReactionsError) throw new Error("تعذر حذف تفاعلات الرسائل الخاصة.");
-    if (dmIds.length) {
-      const { error } = await admin.from("direct_message_reactions")
-        .delete().in("direct_message_id", dmIds);
-      if (error) throw new Error("تعذر حذف التفاعلات المرتبطة بالرسائل الخاصة.");
-    }
+    await deleteByIds(admin, "direct_message_reactions", "direct_message_id", dmIds,
+      "تعذر حذف التفاعلات المرتبطة بالرسائل الخاصة.");
 
     // Delete received notifications; anonymize notifications where this user was the actor.
     const { error: notificationsError } = await admin
