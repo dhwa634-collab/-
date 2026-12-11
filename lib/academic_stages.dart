@@ -6,35 +6,34 @@ import 'package:shared_preferences/shared_preferences.dart';
 enum AcademicStage {
   primarySixth('السادس الابتدائي'),
   intermediateThird('الثالث المتوسط'),
-  preparatorySixth('السادس الإعدادي'),
-  vocationalThird('الثالث المتوسط المهني'),
-  vocationalSixth('السادس المهني');
+  sixthScientific('السادس العلمي'),
+  sixthLiterary('السادس الأدبي');
 
   final String label;
   const AcademicStage(this.label);
 
-  static AcademicStage fromStorage(String? value) =>
-      AcademicStage.values.firstWhere(
-        (stage) => stage.name == value,
-        orElse: () => AcademicStage.intermediateThird,
-      );
+  static AcademicStage fromStorage(String? value, {String? legacyLabel}) {
+    for (final stage in AcademicStage.values) {
+      if (stage.name == value) return stage;
+    }
+    switch (value) {
+      case 'preparatorySixth': return fromProfileLabel(legacyLabel);
+      case 'vocationalThird': return AcademicStage.intermediateThird;
+      case 'vocationalSixth': return AcademicStage.sixthScientific;
+      default: return fromProfileLabel(legacyLabel);
+    }
+  }
 
   static AcademicStage fromProfileLabel(String? value) {
     switch (value?.trim()) {
-      case 'السادس الابتدائي':
-        return AcademicStage.primarySixth;
+      case 'السادس الابتدائي': return AcademicStage.primarySixth;
       case 'الثالث المتوسط':
-        return AcademicStage.intermediateThird;
-      case 'الثالث المتوسط المهني':
-        return AcademicStage.vocationalThird;
-      case 'السادس المهني':
-        return AcademicStage.vocationalSixth;
+      case 'الثالث المتوسط المهني': return AcademicStage.intermediateThird;
+      case 'السادس الأدبي': return AcademicStage.sixthLiterary;
       case 'السادس العلمي':
-      case 'السادس الأدبي':
       case 'السادس الإعدادي':
-        return AcademicStage.preparatorySixth;
-      default:
-        return AcademicStage.intermediateThird;
+      case 'السادس المهني': return AcademicStage.sixthScientific;
+      default: return AcademicStage.intermediateThird;
     }
   }
 }
@@ -93,7 +92,7 @@ const List<StageSubjectInfo> sixthPrimarySubjects = [
 ];
 
 /// الكتب العلمية المتاحة في فهرس الكتب؛ بعض المواد ما زالت معروضة بطبعة 2025–2026.
-const List<StageSubjectInfo> sixthPreparatorySubjects = [
+const List<StageSubjectInfo> sixthScientificSubjects = [
   StageSubjectInfo('التربية الإسلامية', Icons.mosque_rounded, Color(0xFF16866A),
     assetPath: 'assets/books/six_scientific/islamic.pdf'),
   StageSubjectInfo('اللغة العربية', Icons.menu_book_rounded, Color(0xFFB76E24),
@@ -120,7 +119,7 @@ const List<StageSubjectInfo> sixthPreparatorySubjects = [
     assetPath: 'assets/books/six_scientific/biology.pdf'),
 ];
 
-const List<StageSubjectInfo> sixthPreparatoryLiterarySubjects = [
+const List<StageSubjectInfo> sixthLiterarySubjects = [
   StageSubjectInfo('التربية الإسلامية', Icons.mosque_rounded, Color(0xFF16866A),
     resourceUrl: 'https://iraqedu.net/كتاب-الاسلامية-للصف-السادس-الادبي/',
     edition: '2025–2026'),
@@ -143,15 +142,6 @@ const List<StageSubjectInfo> sixthPreparatoryLiterarySubjects = [
     resourceUrl: 'https://iraqedu.net/كتاب-الاقتصاد-للصف-السادس-الادبي/',
     edition: '2025–2026'),
 ];
-
-const List<StageSubjectInfo> vocationalCommonSubjects = [
-  StageSubjectInfo('التربية الإسلامية', Icons.mosque_rounded, Color(0xFF16866A)),
-  StageSubjectInfo('اللغة العربية', Icons.menu_book_rounded, Color(0xFFB76E24)),
-  StageSubjectInfo('اللغة الإنكليزية', Icons.translate_rounded, Color(0xFF5267C9)),
-  StageSubjectInfo('الرياضيات', Icons.functions_rounded, Color(0xFF7A52C7)),
-];
-
-const List<String> sixthPreparatoryBranches = ['العلمي', 'الأدبي'];
 
 const String sixthPrimaryArchiveUrl =
     'https://iraqedu.net/ملزمة-وزاريات-السادس-الابتدائي-طابعي/';
@@ -176,7 +166,12 @@ class AcademicStageController {
 
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    current.value = AcademicStage.fromStorage(prefs.getString(_storageKey));
+    final legacyLabel = prefs.getString('dalilak_student_stage_label_v1');
+    final stored = prefs.getString(_storageKey) ??
+        prefs.getString('dalilak_student_stage_v1');
+    current.value = AcademicStage.fromStorage(stored, legacyLabel: legacyLabel);
+    await prefs.setString(_storageKey, current.value.name);
+    await prefs.setString('dalilak_student_stage_v1', current.value.name);
   }
 
   static Future<void> select(AcademicStage stage) async {

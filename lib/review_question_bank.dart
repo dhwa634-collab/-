@@ -408,8 +408,7 @@ List<ReviewSubject> reviewSubjectsFor(AcademicStage stage,{String branch='الع
  switch(stage) {
   case AcademicStage.primarySixth:return primary;
   case AcademicStage.intermediateThird:return third;
-  case AcademicStage.preparatorySixth:return branch=='الأدبي'?literary:scientific;
-  case AcademicStage.vocationalThird:
-  case AcademicStage.vocationalSixth:return const [];
+  case AcademicStage.sixthScientific:return scientific;
+  case AcademicStage.sixthLiterary:return literary;
  }
 }

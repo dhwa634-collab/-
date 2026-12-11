@@ -298,8 +298,6 @@ class _StudentFirstRunSetupState extends State<StudentFirstRunSetup> {
     'الثالث المتوسط',
     'السادس العلمي',
     'السادس الأدبي',
-    'الثالث المتوسط المهني',
-    'السادس المهني',
   ];
 
   final _pages = PageController();
@@ -516,13 +514,10 @@ class _StudentFirstRunSetupState extends State<StudentFirstRunSetup> {
         return AcademicStage.primarySixth;
       case 'الثالث المتوسط':
         return AcademicStage.intermediateThird;
-      case 'الثالث المتوسط المهني':
-        return AcademicStage.vocationalThird;
-      case 'السادس المهني':
-        return AcademicStage.vocationalSixth;
       case 'السادس العلمي':
+        return AcademicStage.sixthScientific;
       case 'السادس الأدبي':
-        return AcademicStage.preparatorySixth;
+        return AcademicStage.sixthLiterary;
       default:
         return AcademicStage.intermediateThird;
     }

@@ -619,13 +619,13 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>{
         age.text=p.getString('dalilak_student_age_band_v1')??'';
         gender=p.getString('dalilak_student_gender_v1');
         final s=p.getString('dalilak_student_stage_v1');
-        stage=AcademicStage.values.firstWhere((x)=>x.name==s,orElse:()=>AcademicStage.intermediateThird).label;
+        stage=AcademicStage.fromStorage(s,legacyLabel:p.getString('dalilak_student_stage_label_v1')).label;
       }else{
         final r=await _db.from('profiles').select('display_name,username,bio,age,gender,stage,avatar_url,badge').eq('user_id',user.id).maybeSingle();
         if(r!=null){
           name.text=(r['display_name']??'').toString();username.text=(r['username']??'').toString();
           bio.text=(r['bio']??'').toString();age.text=r['age']?.toString()??'';
-          gender=r['gender']?.toString();stage=(r['stage']??stage).toString();
+          gender=r['gender']?.toString();stage=AcademicStage.fromProfileLabel((r['stage']??stage).toString()).label;
           avatarUrl=r['avatar_url']?.toString();badge=(r['badge']??'طالب').toString();
           available=username.text.isNotEmpty;usernameHint=available?'المعرّف الحالي محفوظ':'';
         }else{name.text=(user.userMetadata?['full_name']??user.userMetadata?['name']??'طالب').toString();avatarUrl=user.userMetadata?['picture']?.toString();}
@@ -682,7 +682,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>{
       final band=a<13?'under_13':a<=15?'13_15':a<=17?'16_17':'18_plus';
       if(user==null){
         final p=await SharedPreferences.getInstance();
-        final s=AcademicStage.values.firstWhere((x)=>x.label==stage,orElse:()=>AcademicStage.intermediateThird);
+        final s=AcademicStage.fromProfileLabel(stage);
         await p.setString('dalilak_guest_display_name_v1',n);await p.setString('dalilak_guest_bio_v1',b);
         await p.setString('dalilak_student_age_band_v1',a.toString());await p.setString('dalilak_student_stage_v1',s.name);
         if(gender==null){await p.remove('dalilak_student_gender_v1');}else{await p.setString('dalilak_student_gender_v1',gender!);}
@@ -692,7 +692,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>{
         final p=await SharedPreferences.getInstance();
         await p.setString('dalilak_student_display_name_v1',n);await p.setString('dalilak_student_username_v1',u);
         await p.setString('dalilak_student_age_band_v1',a.toString());await p.setString('dalilak_student_stage_label_v1',stage);
-        await AcademicStageController.select(AcademicStage.values.firstWhere((x)=>x.label==stage,orElse:()=>AcademicStage.intermediateThird));
+        await AcademicStageController.select(AcademicStage.fromProfileLabel(stage));
       }
       if(mounted)setState(() { available=true; usernameHint='تم حفظ المعرّف'; });toast('تم تحديث الملف الشخصي بنجاح.');
     }on PostgrestException catch(e){toast('فشل حفظ الملف (رمز ${e.code??'DB'}): ${e.message}');}

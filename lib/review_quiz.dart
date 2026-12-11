@@ -12,7 +12,7 @@ class _ReviewQuizScreenState extends State<ReviewQuizScreen> {
  ReviewSubject? _subject; String? _chapter; int _index=0; int? _selected; int _score=0; bool _finished=false;
  List<ReviewSubject> get _subjects=>reviewSubjectsFor(widget.stage,branch:widget.branch);
  List<ReviewQuestion> get _questions=>_subject==null||_chapter==null?const[]:_subject!.chapters[_chapter!]??const[];
- String get _stageTitle=>widget.stage==AcademicStage.preparatorySixth?'السادس ${widget.branch}':widget.stage.label;
+ String get _stageTitle=>widget.stage.label;
  void _start(ReviewSubject s,String c) {
   setState(() {
    _subject=s; _chapter=c; _index=0; _selected=null; _score=0; _finished=false;

@@ -52,22 +52,21 @@ void main() {
       'التربية الإسلامية', 'اللغة العربية', 'اللغة الإنكليزية',
       'الرياضيات', 'العلوم', 'الاجتماعيات',
     ]));
-    expect(sixthPreparatorySubjects.map((s) => s.name), containsAll([
+    expect(sixthScientificSubjects.map((s) => s.name), containsAll([
       'التربية الإسلامية', 'اللغة العربية', 'اللغة الإنكليزية',
       'الرياضيات', 'الفيزياء', 'الكيمياء', 'الأحياء',
     ]));
-    expect(sixthPreparatoryLiterarySubjects.map((s) => s.name), containsAll([
+    expect(sixthLiterarySubjects.map((s) => s.name), containsAll([
       'التربية الإسلامية', 'اللغة العربية', 'اللغة الإنكليزية',
       'الرياضيات', 'التاريخ', 'الجغرافية', 'الاقتصاد',
     ]));
-    expect(sixthPreparatoryBranches, containsAll(['العلمي', 'الأدبي']));
     for (final subject in sixthPrimarySubjects) {
       expect(subject.hasResource, isTrue, reason: subject.name);
     }
-    for (final subject in sixthPreparatorySubjects) {
+    for (final subject in sixthScientificSubjects) {
       expect(subject.hasResource, isTrue, reason: subject.name);
     }
-    for (final subject in sixthPreparatoryLiterarySubjects) {
+    for (final subject in sixthLiterarySubjects) {
       expect(subject.hasResource, isTrue, reason: subject.name);
     }
     expect(sixthPrimaryArchiveUrl, startsWith('https://'));
@@ -93,29 +92,42 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('sixth preparatory catalog offers branch selection and book grid',
+  testWidgets('sixth scientific and literary catalogs show their own books without a branch menu',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(
-      home: Scaffold(body: StageCatalogScreen(stage: AcademicStage.preparatorySixth)),
+      home: Scaffold(body: StageCatalogScreen(stage: AcademicStage.sixthScientific)),
     ));
-    expect(find.text('السادس الإعدادي'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('الفرع الدراسي'), 180, scrollable: find.byType(Scrollable).last);
+    expect(find.text('السادس العلمي'), findsOneWidget);
+    expect(find.text('الفرع الدراسي'), findsNothing);
+    expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+    await tester.scrollUntilVisible(find.text('الفيزياء'), 180, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
-    expect(find.text('الفرع الدراسي'), findsOneWidget);
-    expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
-    expect(find.byType(GridView), findsOneWidget);
+    expect(find.text('الفيزياء'), findsOneWidget);
+    expect(find.text('التاريخ'), findsNothing);
+    expect(tester.takeException(), isNull);
 
-    // Verify the supported literary branch without expecting the removed
-    // biological/applied track labels to reappear.
-    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('الأدبي').last);
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: StageCatalogScreen(stage: AcademicStage.sixthLiterary)),
+    ));
+    expect(find.text('السادس الأدبي'), findsOneWidget);
+    expect(find.text('الفرع الدراسي'), findsNothing);
+    await tester.scrollUntilVisible(find.text('التاريخ'), 180, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     expect(find.text('التاريخ'), findsOneWidget);
-    expect(find.text('الأحيائي'), findsNothing);
+    expect(find.text('الفيزياء'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
+  test('legacy stage values migrate to the four supported stages', () {
+    expect(AcademicStage.fromStorage('preparatorySixth', legacyLabel: 'السادس الأدبي'),
+        AcademicStage.sixthLiterary);
+    expect(AcademicStage.fromStorage('preparatorySixth', legacyLabel: 'السادس الإعدادي'),
+        AcademicStage.sixthScientific);
+    expect(AcademicStage.fromStorage('vocationalThird'),
+        AcademicStage.intermediateThird);
+    expect(AcademicStage.fromStorage('vocationalSixth'),
+        AcademicStage.sixthScientific);
+  });
 
   testWidgets('new-stage review and archive screens remain inside the app', (tester) async {
     await tester.pumpWidget(MaterialApp(
@@ -140,7 +152,7 @@ void main() {
     final primarySaved = await StageResourceBookmarks.load(
       AcademicStage.primarySixth);
     final preparatorySaved = await StageResourceBookmarks.load(
-      AcademicStage.preparatorySixth);
+      AcademicStage.sixthScientific);
     expect(primarySaved, hasLength(1));
     expect(primarySaved.single['title'], sixthPrimarySubjects.first.name);
     expect(preparatorySaved, isEmpty);

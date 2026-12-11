@@ -341,39 +341,25 @@ class StageContentPlaceholderScreen extends StatelessWidget {
 
 class StageCatalogScreen extends StatefulWidget {
   final AcademicStage stage;
-  final String? initialBranch;
   final String? displayLabel;
-  const StageCatalogScreen({super.key, required this.stage, this.initialBranch, this.displayLabel});
+  const StageCatalogScreen({super.key, required this.stage, this.displayLabel});
   @override
   State<StageCatalogScreen> createState() => _StageCatalogScreenState();
 }
 
 class _StageCatalogScreenState extends State<StageCatalogScreen> {
-  String _branch = 'العلمي';
-
-  @override
-  void initState() {
-    super.initState();
-    _branch = widget.initialBranch ?? 'العلمي';
-  }
-
   List<StageSubjectInfo> get _stageSubjects {
-    if (widget.stage == AcademicStage.primarySixth) return sixthPrimarySubjects;
-    if (widget.stage == AcademicStage.vocationalThird ||
-        widget.stage == AcademicStage.vocationalSixth) {
-      return vocationalCommonSubjects;
+    switch (widget.stage) {
+      case AcademicStage.primarySixth: return sixthPrimarySubjects;
+      case AcademicStage.sixthLiterary: return sixthLiterarySubjects;
+      case AcademicStage.intermediateThird: return const [];
+      case AcademicStage.sixthScientific: return sixthScientificSubjects;
     }
-    return _branch == 'الأدبي'
-        ? sixthPreparatoryLiterarySubjects
-        : sixthPreparatorySubjects;
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final isPreparatory = widget.stage == AcademicStage.preparatorySixth;
-    final isVocational = widget.stage == AcademicStage.vocationalThird ||
-        widget.stage == AcademicStage.vocationalSixth;
     final subjectsForNotes = _stageSubjects.map((subject) => subject.name).toList();
 
     return Directionality(
@@ -387,38 +373,6 @@ class _StageCatalogScreenState extends State<StageCatalogScreen> {
           const SizedBox(height: 6),
           Text('كتب وموارد وأدوات مخصصة لهذه المرحلة فقط',
             style: TextStyle(color: colors.onSurfaceVariant)),
-          if (isVocational) ...[
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: colors.primaryContainer.withValues(alpha: .55),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: colors.primary.withValues(alpha: .18)),
-              ),
-              child: const Text(
-                'تظهر هنا المواد المشتركة للمرحلة المهنية. أما كتب الاختصاص فتختلف حسب القسم المهني، لذلك لن نعرض كتب العلمي أو الأدبي بدلاً منها.',
-                style: TextStyle(height: 1.55, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
-          if (isPreparatory) ...[
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              value: _branch,
-              decoration: const InputDecoration(labelText: 'الفرع الدراسي'),
-              items: sixthPreparatoryBranches.map((branch) =>
-                DropdownMenuItem(value: branch, child: Text(branch))).toList(),
-              onChanged: (value) => setState(() {
-                _branch = value ?? 'العلمي';
-              }),
-            ),
-            const SizedBox(height: 8),
-            Text(_branch == 'الأدبي'
-                ? 'يعرض هذا القسم كتب الفرع الأدبي المتاحة في فهرس المصادر.'
-                : 'يعرض هذا القسم كتب الفرع العلمي المدرجة حالياً.',
-              style: TextStyle(color: colors.onSurfaceVariant)),
-          ],
           const SizedBox(height: 18),
           Feature(
             icon: Icons.history_edu_rounded,
@@ -1696,9 +1650,9 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
                       stageLabel: stage.label,
                       availableSubjects: (stage == AcademicStage.primarySixth
                         ? sixthPrimarySubjects
-                        : (stage == AcademicStage.vocationalThird || stage == AcademicStage.vocationalSixth)
-                            ? vocationalCommonSubjects
-                            : sixthPreparatorySubjects)
+                        : stage == AcademicStage.sixthLiterary
+                            ? sixthLiterarySubjects
+                            : sixthScientificSubjects)
                         .map((item) => Subject(item.name, item.icon, item.color))
                         .toList(),
                     )));
@@ -1715,11 +1669,10 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
           _HomeToolTile(icon: Icons.bookmarks_rounded, title: 'المحفوظات', subtitle: 'أوراقك المحفوظة', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Saved(onOpenCatalog: widget.onAll)))),
           _HomeToolTile(icon: Icons.quiz_rounded, title: 'مراجعة', subtitle: 'اختبر معلوماتك حسب الفصل', onTap: () async {
             final stage = AcademicStageController.current.value;
-            final registeredLabel = await _readRegisteredStageLabel();
-            final branch = registeredLabel.contains('الأدبي') ? 'الأدبي' : 'العلمي';
             if (!context.mounted) return;
             Navigator.push(context, MaterialPageRoute(builder: (_) =>
-              ReviewQuizScreen(stage: stage, branch: branch)));
+              ReviewQuizScreen(stage: stage,
+                branch: stage == AcademicStage.sixthLiterary ? 'الأدبي' : 'العلمي')));
           }),
         ],
       ),
@@ -1763,7 +1716,6 @@ class Catalog extends StatefulWidget {
 }
 
 class _CatalogState extends State<Catalog> {
-  String? _profileStageLabel;
 
   @override
   void initState() {
@@ -1792,7 +1744,6 @@ class _CatalogState extends State<Catalog> {
     }
     if (!mounted || label == null || label.trim().isEmpty) return;
     final selected = AcademicStage.fromProfileLabel(label);
-    setState(() => _profileStageLabel = label);
     if (AcademicStageController.current.value != selected) {
       await AcademicStageController.select(selected);
     }
@@ -1807,8 +1758,7 @@ class _CatalogState extends State<Catalog> {
             return StageCatalogScreen(
               key: ValueKey('catalog_${stage.name}'),
               stage: stage,
-              initialBranch: _profileStageLabel?.contains('الأدبي') == true ? 'الأدبي' : 'العلمي',
-              displayLabel: _profileStageLabel,
+              displayLabel: stage.label
             );
           }
           final colors = Theme.of(context).colorScheme;
