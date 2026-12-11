@@ -239,10 +239,32 @@ jobs:
             exit 1
           fi
           echo "Verified APK signing SHA-1: $APK_SHA1"
+      - name: Build release Android App Bundle
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: flutter build appbundle --release
+      - name: Verify release App Bundle signing certificate SHA-1
+        run: |
+          AAB="build/app/outputs/bundle/release/app-release.aab"
+          test -s "$AAB" || { echo "::error::Release App Bundle was not generated"; exit 1; }
+          keytool -printcert -jarfile "$AAB" > "$RUNNER_TEMP/aab-certificate.txt"
+          cat "$RUNNER_TEMP/aab-certificate.txt"
+          AAB_SHA1="$(grep -m1 'SHA1:' "$RUNNER_TEMP/aab-certificate.txt" | sed 's/.*SHA1:[[:space:]]*//' | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          EXPECTED_ANDROID_SHA1="43ACCB26091F9CF94830688F59C7181E8ACE91E5"
+          if [ "$AAB_SHA1" != "$EXPECTED_ANDROID_SHA1" ]; then
+            echo "::error::The generated AAB is not signed with the expected upload certificate."
+            echo "::error::Expected: $EXPECTED_ANDROID_SHA1"
+            echo "::error::Actual:   $AAB_SHA1"
+            exit 1
+          fi
+          echo "Verified AAB signing SHA-1: $AAB_SHA1"
       - uses: actions/upload-artifact@v4
         with:
           name: dalilak-lilnajah-android-preview
           path: |
             build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
