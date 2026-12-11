@@ -4558,6 +4558,12 @@ class _MoreAccountSectionState extends State<MoreAccountSection> {
       await prefs.remove(key);
     }
 
+    // Remove the account's cached inbox and local conversation preferences.
+    await prefs.remove('dalilak_private_inbox_$userId');
+    for (final kind in ['muted', 'pinned', 'hidden']) {
+      await prefs.remove('student_dm_${kind}_v1_$userId');
+    }
+
     // Remove local private-message caches/outboxes involving this account.
     for (final key in prefs.getKeys().toList()) {
       final isDmCache = key.startsWith('dalilak_dm_cache_') ||
