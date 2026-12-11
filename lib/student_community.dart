@@ -120,6 +120,17 @@ Future<void> signOutStudentSession() async {
   await _db.auth.signOut();
 }
 
+Future<void> clearDeletedStudentSession() async {
+  // The server has already revoked the account sessions and deleted the user.
+  // Clear only the local SDK session here; do not make another remote sign-out call.
+  try {
+    await GoogleSignIn().signOut();
+  } catch (_) {}
+  try {
+    await _db.auth.signOut(scope: SignOutScope.local);
+  } catch (_) {}
+}
+
 String _googleSignInFailureMessage(Object error, String detail) {
   final isNetworkError = error is PlatformException &&
           error.code == 'network_error' ||
