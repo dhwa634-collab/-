@@ -79,7 +79,10 @@ class _DeveloperBadge extends StatelessWidget {
 
 final _db = Supabase.instance.client;
 
+bool _studentSafetyReminderAcceptedThisSession = false;
+
 Future<bool> showStudentOnlineSafetyReminder(BuildContext context) async {
+  if (_studentSafetyReminderAcceptedThisSession) return true;
   final accepted = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
@@ -109,6 +112,9 @@ Future<bool> showStudentOnlineSafetyReminder(BuildContext context) async {
       ),
     ),
   );
+  if (accepted == true) {
+    _studentSafetyReminderAcceptedThisSession = true;
+  }
   return accepted == true;
 }
 
@@ -1283,7 +1289,21 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
       }
     });
   }
-  Stream<List<Map<String,dynamic>>> stream()=>_db.from('direct_messages').stream(primaryKey:['id']).order('created_at',ascending:true).map((items){final seen=<String>{};return items.where((r)=>((r['sender_id']==me&&r['receiver_id']==widget.otherUserId)||(r['sender_id']==widget.otherUserId&&r['receiver_id']==me))&&seen.add(r['id'].toString())).toList();});
+  Map<String, dynamic> _dmRowForCurrentViewer(Map<String, dynamic> source) {
+    final row = Map<String, dynamic>.from(source);
+    final hiddenFor = row['hidden_for'];
+    final hiddenForMe = hiddenFor is List &&
+        hiddenFor.any((id) => id.toString() == me);
+    if (hiddenForMe && row['deleted_at'] == null) {
+      row['deleted_at'] = row['created_at'] ?? DateTime.now().toUtc().toIso8601String();
+      row['deleted_by'] = me;
+      row['body'] = 'تم حذف الرسالة';
+      row['_hidden_locally'] = true;
+    }
+    return row;
+  }
+
+  Stream<List<Map<String,dynamic>>> stream()=>_db.from('direct_messages').stream(primaryKey:['id']).order('created_at',ascending:true).map((items){final seen=<String>{};return items.where((r)=>((r['sender_id']==me&&r['receiver_id']==widget.otherUserId)||(r['sender_id']==widget.otherUserId&&r['receiver_id']==me))&&seen.add(r['id'].toString())).map(_dmRowForCurrentViewer).toList();});
   Future<bool> refreshBlockStatus()async{final user=me;if(user==null)return true;try{final rows=await _db.from('user_blocks').select('blocker_id,blocked_id').or('and(blocker_id.eq.$user,blocked_id.eq.${widget.otherUserId}),and(blocker_id.eq.${widget.otherUserId},blocked_id.eq.$user)');final value=(rows as List).isNotEmpty;if(mounted)setState(()=>blocked=value);return value;}catch(_){return blocked;}}
   Future<void> markIncomingAsRead()async{final user=me;if(user==null)return;try{await _db.rpc('mark_direct_messages_read',params:{'p_sender_id':widget.otherUserId});}catch(error){debugPrint('Mark private messages read failed: $error');}}
   void _toggleDmSelection(Map<String,dynamic> row){final id=row['id']?.toString();if(id==null||id.startsWith('local-')||row['deleted_at']!=null)return;setState((){if(_selectedDmIds.remove(id)){_selectedDmRows.remove(id);}else{_selectedDmIds.add(id);_selectedDmRows[id]=Map<String,dynamic>.from(row);}});}
@@ -1364,55 +1384,134 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
     }
   }
 
+  Future<void> _hideDmMessagesLocally(
+    List<String> ids, {
+    required List<Map<String, dynamic>> rows,
+  }) async {
+    final user = me;
+    if (user == null || ids.isEmpty) return;
+    try {
+      final result = await _db
+          .from('direct_messages')
+          .update({'hidden_for': [user]})
+          .inFilter('id', ids)
+          .isFilter('deleted_at', null)
+          .not('hidden_for', 'cs', '{$user}')
+          .select('id,hidden_for');
+      final hiddenIds = (result as List)
+          .map((item) => item['id'].toString())
+          .toSet();
+      if (!mounted) return;
+      if (hiddenIds.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: BrandedNoticeContent(
+            child: Text('الرسائل المحددة مخفية مسبقاً.'),
+          )),
+        );
+      } else {
+        setState(() {
+          for (final collection in <List<Map<String, dynamic>>>[
+            _cachedMessages,
+            _optimisticMessages,
+          ]) {
+            for (final row in collection) {
+              if (hiddenIds.contains(row['id']?.toString())) {
+                row['hidden_for'] = [user];
+                row['deleted_at'] = row['created_at'] ??
+                    DateTime.now().toUtc().toIso8601String();
+                row['deleted_by'] = user;
+                row['body'] = 'تم حذف الرسالة';
+                row['_hidden_locally'] = true;
+              }
+            }
+          }
+          _selectedDmIds.removeAll(ids);
+          for (final id in ids) {
+            _selectedDmRows.remove(id);
+          }
+        });
+        await _saveDmCache(_cachedMessages);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: BrandedNoticeContent(
+            child: Text(rows.length == 1
+                ? 'تم إخفاء الرسالة لديك فقط.'
+                : 'تم إخفاء ${hiddenIds.length} رسائل لديك فقط.'),
+          )),
+        );
+      }
+      if (mounted) setState(() => _selectedDmIds.clear());
+      _selectedDmRows.clear();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: BrandedNoticeContent(
+          child: Text('تعذر إخفاء الرسائل لديك: $error'),
+        )),
+      );
+    }
+  }
+
+  Future<void> _confirmDmDelete(
+    List<Map<String, dynamic>> rows,
+  ) async {
+    final validRows = rows.where((row) =>
+        row['deleted_at'] == null &&
+        !row['_hidden_locally'] == true &&
+        !row['id'].toString().startsWith('local-')).toList();
+    if (validRows.isEmpty) return;
+    final ids = validRows.map((row) => row['id'].toString()).toList();
+    final canDeleteForEveryone =
+        validRows.every((row) => row['sender_id'] == me);
+    inputFocus.unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: BrandedDialogTitle(
+            title: Text(validRows.length == 1
+                ? 'حذف الرسالة؟'
+                : 'حذف الرسائل المحددة؟'),
+          ),
+          content: Text(canDeleteForEveryone
+              ? 'اختر طريقة الحذف.'
+              : 'سيتم إخفاء الرسائل من محادثتك فقط، ولن تتأثر لدى أصحابها.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 'cancel'),
+              child: const Text('إلغاء'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 'local'),
+              child: const Text('حذف لدي'),
+            ),
+            if (canDeleteForEveryone)
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, 'everyone'),
+                child: const Text('الحذف لدى الجميع'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || choice == null || choice == 'cancel') return;
+    if (choice == 'everyone' && canDeleteForEveryone) {
+      await _softDeleteDmMessages(ids, rows: validRows);
+    } else {
+      await _hideDmMessagesLocally(ids, rows: validRows);
+    }
+  }
+
   Future<void> _deleteSelectedDm() async {
     final selectedRows = _selectedDmIds
         .map((id) => _selectedDmRows[id])
         .whereType<Map<String, dynamic>>()
         .where((row) => row['deleted_at'] == null)
         .toList();
-    final ids = selectedRows
-        .map((row) => row['id'].toString())
-        .where((id) => !id.startsWith('local-'))
-        .toList();
-    if (ids.isEmpty) {
-      setState(() => _selectedDmIds.clear());
-      _selectedDmRows.clear();
-      inputFocus.unfocus();
-      return;
-    }
-    inputFocus.unfocus();
-    FocusManager.instance.primaryFocus?.unfocus();
-    final singleLabel = selectedRows.length == 1
-        ? _dmDeleteLabel(selectedRows.first)
-        : null;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          title: BrandedDialogTitle(
-            title: Text(singleLabel == null
-                ? 'حذف الرسائل المحددة؟'
-                : 'حذف $singleLabel؟'),
-          ),
-          content: Text(singleLabel == null
-              ? 'سيتم حذف ${ids.length} رسالة وتظهر عبارة «تم حذف الرسالة» مكانها لدى الطرفين.'
-              : 'ستظهر عبارة «تم حذف الرسالة» مكانها لدى الطرفين.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('حذف'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (!mounted || ok != true) return;
-    await _softDeleteDmMessages(ids, rows: selectedRows);
+    await _confirmDmDelete(selectedRows);
   }
   Future<void> _editSelectedDm() async {if(!_canEditSelectedDm)return;_beginDmEdit(_selectedDmRows[_selectedDmIds.first]!);}
   Future<void> _showDmReactionPicker(Map<String,dynamic> row) async {final id=row['id']?.toString(),user=me;if(id==null||user==null||id.startsWith('local-'))return;final emoji=await showModalBottomSheet<String>(context:context,builder:(ctx)=>Directionality(textDirection:TextDirection.rtl,child:SafeArea(child:Padding(padding:const EdgeInsets.all(18),child:Wrap(alignment:WrapAlignment.center,spacing:12,children:['❤️','👍','😂','🔥','💙','👏','🌟','🥰'].map((e)=>InkWell(onTap:()=>Navigator.pop(ctx,e),child:Padding(padding:const EdgeInsets.all(8),child:Text(e,style:const TextStyle(fontSize:30))))).toList())))));if(emoji==null||!mounted)return;try{final old=await _db.from('direct_message_reactions').select('id,emoji').eq('direct_message_id',id).eq('user_id',user).maybeSingle();if(old?['emoji']==emoji){await _db.from('direct_message_reactions').delete().eq('id',old!['id']).eq('user_id',user);}else{await _db.from('direct_message_reactions').upsert({'direct_message_id':id,'user_id':user,'emoji':emoji},onConflict:'direct_message_id,user_id');}}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:BrandedNoticeContent(child: Text('تعذر تسجيل التفاعل: $e'))));}}
@@ -1428,13 +1527,7 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
     if (action == 'edit') {
       _beginDmEdit(row);
     } else if (action == 'delete') {
-      final ok = await showDialog<bool>(context: context, builder: (ctx) => Directionality(textDirection: TextDirection.rtl,
-        child: AlertDialog(title: BrandedDialogTitle(title: const Text('حذف الرسالة؟')), content: const Text('ستظهر عبارة «تم حذف الرسالة» مكانها لدى الطرفين.'),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف'))])));
-      if (ok == true) {
-        await _softDeleteDmMessages([row['id'].toString()], rows: [row]);
-      }
+      await _confirmDmDelete([row]);
     }
   }
   final List<Map<String, dynamic>> _optimisticMessages = [];
@@ -2123,8 +2216,8 @@ Row(
                                   ),
                                 ),
                                 Positioned(
-                                    left: mine ? -28 : null,
-                                    right: mine ? null : -28,
+                                    left: mine ? -8 : null,
+                                    right: mine ? null : -8,
                                     top: 14,
                                     child: AnimatedSwitcher(
                                       duration: const Duration(milliseconds: 190),
