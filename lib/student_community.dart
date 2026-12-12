@@ -1391,15 +1391,12 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
     final user = me;
     if (user == null || ids.isEmpty) return;
     try {
-      final result = await _db
-          .from('direct_messages')
-          .update({'hidden_for': [user]})
-          .inFilter('id', ids)
-          .isFilter('deleted_at', null)
-          .not('hidden_for', 'cs', '{$user}')
-          .select('id,hidden_for');
+      final result = await _db.rpc(
+        'hide_direct_messages_for_me',
+        params: {'p_message_ids': ids},
+      );
       final hiddenIds = (result as List)
-          .map((item) => item['id'].toString())
+          .map((item) => item.toString())
           .toSet();
       if (!mounted) return;
       if (hiddenIds.isEmpty) {
@@ -1457,7 +1454,7 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
   ) async {
     final validRows = rows.where((row) =>
         row['deleted_at'] == null &&
-        !row['_hidden_locally'] == true &&
+        row['_hidden_locally'] != true &&
         !row['id'].toString().startsWith('local-')).toList();
     if (validRows.isEmpty) return;
     final ids = validRows.map((row) => row['id'].toString()).toList();
