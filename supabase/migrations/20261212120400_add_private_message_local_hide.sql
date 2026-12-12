@@ -44,9 +44,9 @@ begin
       raise exception 'Deleted messages cannot be changed';
     end if;
   elsif v_soft_deleting then
-    if (v_user <> old.sender_id and v_user <> old.receiver_id)
+    if v_user <> old.sender_id
        or new.deleted_by is distinct from v_user then
-      raise exception 'Only a chat participant can delete this message'
+      raise exception 'Only the sender can delete a message for everyone'
         using errcode = '42501';
     end if;
 
