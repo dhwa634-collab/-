@@ -1048,7 +1048,7 @@ class _StudentDirectMessageScreenState extends State<StudentDirectMessageScreen>
         if (decoded is List) {
           _cachedMessages
             ..clear()
-            ..addAll(decoded.whereType<Map>().map((row) => Map<String, dynamic>.from(row)));
+            ..addAll(decoded.whereType<Map>().map((row) => _dmRowForCurrentViewer(Map<String, dynamic>.from(row))));
         }
       } catch (error) {
         debugPrint('Read private message cache failed: $error');
