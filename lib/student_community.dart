@@ -137,6 +137,36 @@ Future<void> clearDeletedStudentSession() async {
   } catch (_) {}
 }
 
+void _logGoogleSignInDiagnostic(
+  String stage, {
+  Object? error,
+  StackTrace? stackTrace,
+}) {
+  debugPrint('[GoogleAuthDiag] stage=$stage');
+  if (error != null) {
+    debugPrint('[GoogleAuthDiag] errorType=${error.runtimeType}');
+    debugPrint('[GoogleAuthDiag] error=$error');
+    if (error is PlatformException) {
+      debugPrint('[GoogleAuthDiag] platformCode=${error.code}');
+      debugPrint('[GoogleAuthDiag] platformMessage=${error.message}');
+      debugPrint('[GoogleAuthDiag] platformDetails=${error.details}');
+    }
+  }
+  if (stackTrace != null) {
+    debugPrint('[GoogleAuthDiag] stackTrace:');
+    debugPrintStack(stackTrace: stackTrace);
+  }
+}
+
+void _logGoogleTokenPresence({
+  required bool hasIdToken,
+  required bool hasAccessToken,
+}) {
+  // Never print token values, account email, or other credentials.
+  debugPrint('[GoogleAuthDiag] idTokenReceived=$hasIdToken');
+  debugPrint('[GoogleAuthDiag] accessTokenReceived=$hasAccessToken');
+}
+
 String _googleSignInFailureMessage(Object error, String detail) {
   final isNetworkError = error is PlatformException &&
           error.code == 'network_error' ||
@@ -158,21 +188,32 @@ Future<bool> signInWithGoogleAccount(BuildContext context) async {
     ));
     return false;
   }
+  var diagnosticStage = 'تهيئة GoogleSignIn';
+  debugPrint('[GoogleAuthDiag] serverClientId=${SupabaseConfig.googleWebClientId.trim()}');
   try {
     final google = GoogleSignIn(
       serverClientId: SupabaseConfig.googleWebClientId.trim(),
     );
+    diagnosticStage = 'google.signIn';
     final account = await google.signIn();
+    debugPrint('[GoogleAuthDiag] google.signIn completed; accountReceived=${account != null}');
     if (account == null) return false;
+    diagnosticStage = 'account.authentication';
     final tokens = await account.authentication;
+    _logGoogleTokenPresence(
+      hasIdToken: tokens.idToken != null,
+      hasAccessToken: tokens.accessToken != null,
+    );
     if (tokens.idToken == null || tokens.accessToken == null) {
       throw const AuthException('لم نستلم رموز Google المطلوبة.');
     }
+    diagnosticStage = 'supabase.signInWithIdToken';
     await _db.auth.signInWithIdToken(
       provider: OAuthProvider.google,
       idToken: tokens.idToken!,
       accessToken: tokens.accessToken!,
     );
+    debugPrint('[GoogleAuthDiag] Supabase signInWithIdToken completed');
     return true;
   } on AuthException catch (e) {
     if (context.mounted) {
@@ -182,6 +223,7 @@ Future<bool> signInWithGoogleAccount(BuildContext context) async {
     }
     return false;
   } catch (error, stackTrace) {
+    _logGoogleSignInDiagnostic(diagnosticStage, error: error, stackTrace: stackTrace);
     debugPrint('Google sign-in failed: $error');
     debugPrintStack(stackTrace: stackTrace);
     if (context.mounted) {
@@ -208,6 +250,8 @@ Future<bool> switchStudentGoogleAccount(
     ));
     return false;
   }
+  var diagnosticStage = 'تهيئة GoogleSignIn لتبديل الحساب';
+  debugPrint('[GoogleAuthDiag] switch serverClientId=${SupabaseConfig.googleWebClientId.trim()}');
   try {
     final google = GoogleSignIn(
       serverClientId: SupabaseConfig.googleWebClientId.trim(),
@@ -216,8 +260,11 @@ Future<bool> switchStudentGoogleAccount(
     // The Google SDK may silently reuse the last account. Clear only its
     // app-level selection (not the Supabase session) so the native chooser
     // lets the user select the account tapped in the app's saved list.
+    diagnosticStage = 'google.signOut قبل تبديل الحساب';
     await google.signOut();
+    diagnosticStage = 'google.signIn أثناء تبديل الحساب';
     final account = await google.signIn();
+    debugPrint('[GoogleAuthDiag] switch google.signIn completed; accountReceived=${account != null}');
     if (account == null) return false;
     final actualEmail = account.email.trim().toLowerCase();
     if (actualEmail != expectedEmail.trim().toLowerCase()) {
@@ -230,15 +277,22 @@ Future<bool> switchStudentGoogleAccount(
       }
       return false;
     }
+    diagnosticStage = 'account.authentication أثناء تبديل الحساب';
     final tokens = await account.authentication;
+    _logGoogleTokenPresence(
+      hasIdToken: tokens.idToken != null,
+      hasAccessToken: tokens.accessToken != null,
+    );
     if (tokens.idToken == null || tokens.accessToken == null) {
       throw const AuthException('لم نستلم رموز Google المطلوبة.');
     }
+    diagnosticStage = 'supabase.signInWithIdToken أثناء تبديل الحساب';
     await _db.auth.signInWithIdToken(
       provider: OAuthProvider.google,
       idToken: tokens.idToken!,
       accessToken: tokens.accessToken!,
     );
+    debugPrint('[GoogleAuthDiag] switch Supabase signInWithIdToken completed');
     final signedInEmail = _db.auth.currentUser?.email?.trim().toLowerCase();
     if (signedInEmail != expectedEmail.trim().toLowerCase()) {
       throw const AuthException('لم يتم تأكيد الحساب المطلوب بعد المصادقة.');
@@ -254,6 +308,7 @@ Future<bool> switchStudentGoogleAccount(
     }
     return false;
   } catch (error, stackTrace) {
+    _logGoogleSignInDiagnostic(diagnosticStage, error: error, stackTrace: stackTrace);
     debugPrint('Google account switch failed: $error');
     debugPrintStack(stackTrace: stackTrace);
     if (context.mounted) {
@@ -412,20 +467,31 @@ class _StudentGoogleLoginScreenState extends State<StudentGoogleLoginScreen> {
       return;
     }
     setState(() => busy = true);
+    var diagnosticStage = 'تهيئة GoogleSignIn من شاشة الدخول';
+    debugPrint('[GoogleAuthDiag] login screen serverClientId=${SupabaseConfig.googleWebClientId.trim()}');
     try {
       // Android ID-token flow: serverClientId must be the Web OAuth client ID.
       // Do not pass the iOS client ID as clientId on Android.
       final google = GoogleSignIn(
         serverClientId: SupabaseConfig.googleWebClientId.trim(),
       );
+      diagnosticStage = 'google.signIn من شاشة الدخول';
       final account = await google.signIn();
+      debugPrint('[GoogleAuthDiag] login screen google.signIn completed; accountReceived=${account != null}');
       if (account == null) return;
+      diagnosticStage = 'account.authentication من شاشة الدخول';
       final tokens = await account.authentication;
+      _logGoogleTokenPresence(
+        hasIdToken: tokens.idToken != null,
+        hasAccessToken: tokens.accessToken != null,
+      );
       if (tokens.idToken == null || tokens.accessToken == null) {
         throw const AuthException('لم نستلم رموز Google المطلوبة.');
       }
+      diagnosticStage = 'supabase.signInWithIdToken من شاشة الدخول';
       await _db.auth.signInWithIdToken(provider: OAuthProvider.google,
         idToken: tokens.idToken!, accessToken: tokens.accessToken!);
+      debugPrint('[GoogleAuthDiag] login screen Supabase signInWithIdToken completed');
       if (!mounted) return;
       if (widget.returnToCaller) {
         Navigator.pop(context, true);
@@ -439,6 +505,7 @@ class _StudentGoogleLoginScreenState extends State<StudentGoogleLoginScreen> {
         );
       }
     } catch (error, stackTrace) {
+      _logGoogleSignInDiagnostic(diagnosticStage, error: error, stackTrace: stackTrace);
       // Keep the native error code visible (for example ApiException: 10)
       // so Release OAuth/SHA-1 configuration problems can be diagnosed.
       debugPrint('Google sign-in failed: $error');
