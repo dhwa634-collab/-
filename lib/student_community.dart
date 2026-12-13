@@ -513,9 +513,11 @@ class _StudentGoogleLoginScreenState extends State<StudentGoogleLoginScreen> {
       if (mounted) {
         final detail = error.toString();
         final message = detail.length > 420 ? detail.substring(0, 420) : detail;
+        final diagnosticMessage =
+            'مرحلة الفشل: $diagnosticStage\n${_googleSignInFailureMessage(error, message)}';
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          duration: const Duration(seconds: 12),
-          content: BrandedNoticeContent(child: Text(_googleSignInFailureMessage(error, message))),
+          duration: const Duration(seconds: 20),
+          content: BrandedNoticeContent(child: Text(diagnosticMessage)),
         ));
       }
     } finally { if (mounted) setState(() => busy = false); }
