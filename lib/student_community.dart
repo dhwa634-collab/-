@@ -587,6 +587,8 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
                     textDirection: TextDirection.ltr,
+                    style: const TextStyle(color: Color(0xFFF3F7FF)),
+                    cursorColor: Color(0xFF69B7FF),
                     autofillHints: const [AutofillHints.email],
                     decoration: InputDecoration(
                       labelText: 'البريد الإلكتروني',
@@ -612,10 +614,11 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
                   TextField(
                     controller: _password,
                     obscureText: _obscurePassword,
+                    style: const TextStyle(color: Color(0xFFF3F7FF)),
+                    cursorColor: Color(0xFF69B7FF),
                     autofillHints: const [AutofillHints.password],
                     decoration: InputDecoration(
                       labelText: 'كلمة المرور',
-                      prefixIcon: const Icon(Icons.lock_outline),
                       labelStyle: const TextStyle(color: Color(0xFFB8CBE0)),
                       prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFF80BFFF)),
                       border: OutlineInputBorder(
