@@ -526,6 +526,7 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
           if (signUpMessage.contains('user_already_exists') ||
               signUpMessage.contains('already registered')) {
             _message('هذا البريد مسجّل مسبقاً؛ تأكد من كلمة المرور.');
+            return;
           } else {
             rethrow;
           }
