@@ -530,11 +530,11 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
       } else if (raw.contains('user_already_exists') || raw.contains('already registered')) {
         _message('هذا البريد مسجّل مسبقاً. انتقل إلى تسجيل الدخول.');
       } else {
-        _message('تعذر إكمال العملية: ' + error.message);
+        _message('تعذر إكمال العملية: ${error.message}');
       }
     } catch (error) {
       _message('تعذر الاتصال بخدمة الحسابات. تحقق من الإنترنت وحاول مجدداً.');
-      debugPrint('Student email authentication failed: ' + error.toString());
+      debugPrint('Student email authentication failed: $error');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -548,7 +548,7 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
       await _db.auth.resend(type: OtpType.signup, email: email);
       _message('تمت إعادة إرسال رسالة تأكيد البريد.');
     } on AuthException catch (error) {
-      _message('تعذرت إعادة الإرسال: ' + error.message);
+      _message('تعذرت إعادة الإرسال: ${error.message}');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
