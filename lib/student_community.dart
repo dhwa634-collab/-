@@ -462,17 +462,13 @@ class StudentEmailAuthScreen extends StatefulWidget {
 class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
-  final _confirmPassword = TextEditingController();
-  bool _registerMode = false;
   bool _busy = false;
   bool _obscurePassword = true;
-  String? _pendingConfirmationEmail;
 
   @override
   void dispose() {
     _email.dispose();
     _password.dispose();
-    _confirmPassword.dispose();
     super.dispose();
   }
 
@@ -504,51 +500,43 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
       _message('كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
       return;
     }
-    if (_registerMode && password != _confirmPassword.text) {
-      _message('كلمتا المرور غير متطابقتين.');
-      return;
-    }
+
     setState(() => _busy = true);
     try {
-      if (_registerMode) {
-        final response = await _db.auth.signUp(email: email, password: password);
-        if (response.session == null) {
-          setState(() => _pendingConfirmationEmail = email);
-          _message('أرسلنا رسالة تأكيد إلى بريدك. افتحها وأكّد الحساب، ثم ارجع وسجّل الدخول.');
+      try {
+        await _db.auth.signInWithPassword(email: email, password: password);
+      } on AuthException catch (loginError) {
+        final loginMessage = loginError.message.toLowerCase();
+        if (loginMessage.contains('email_not_confirmed')) {
+          _message('يجب إيقاف Confirm email من إعدادات Supabase حتى يدخل الحساب مباشرةً دون رسالة.');
           return;
         }
-      } else {
-        await _db.auth.signInWithPassword(email: email, password: password);
+        if (!loginMessage.contains('invalid_login_credentials')) {
+          rethrow;
+        }
+
+        try {
+          final response = await _db.auth.signUp(email: email, password: password);
+          if (response.session == null) {
+            _message('لم يتم إنشاء جلسة دخول. أوقف Confirm email في Supabase ثم أعد المحاولة.');
+            return;
+          }
+        } on AuthException catch (signUpError) {
+          final signUpMessage = signUpError.message.toLowerCase();
+          if (signUpMessage.contains('user_already_exists') ||
+              signUpMessage.contains('already registered')) {
+            _message('هذا البريد مسجّل مسبقاً؛ تأكد من كلمة المرور.');
+          } else {
+            rethrow;
+          }
+        }
       }
       await _finishLogin();
     } on AuthException catch (error) {
-      final raw = error.message.toLowerCase();
-      if (raw.contains('email_not_confirmed')) {
-        _message('يجب تأكيد بريدك الإلكتروني أولاً. افتح رسالة التأكيد ثم حاول مجدداً.');
-      } else if (raw.contains('invalid_login_credentials')) {
-        _message('البريد الإلكتروني أو كلمة المرور غير صحيحة.');
-      } else if (raw.contains('user_already_exists') || raw.contains('already registered')) {
-        _message('هذا البريد مسجّل مسبقاً. انتقل إلى تسجيل الدخول.');
-      } else {
-        _message('تعذر إكمال العملية: ${error.message}');
-      }
+      _message('تعذر تسجيل الدخول: ${error.message}');
     } catch (error) {
       _message('تعذر الاتصال بخدمة الحسابات. تحقق من الإنترنت وحاول مجدداً.');
       debugPrint('Student email authentication failed: $error');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _resendConfirmation() async {
-    final email = _pendingConfirmationEmail;
-    if (email == null || _busy) return;
-    setState(() => _busy = true);
-    try {
-      await _db.auth.resend(type: OtpType.signup, email: email);
-      _message('تمت إعادة إرسال رسالة تأكيد البريد.');
-    } on AuthException catch (error) {
-      _message('تعذرت إعادة الإرسال: ${error.message}');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -562,7 +550,7 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
       child: Scaffold(
         backgroundColor: const Color(0xFFF2F6FC),
         appBar: AppBar(
-          title: Text(_registerMode ? 'إنشاء حساب بالبريد' : 'الدخول بالبريد الإلكتروني'),
+          title: const Text('الدخول بالبريد الإلكتروني'),
           backgroundColor: const Color(0xFFF2F6FC),
           elevation: 0,
         ),
@@ -578,8 +566,8 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   const Icon(Icons.alternate_email_rounded, size: 54, color: accent),
                   const SizedBox(height: 14),
-                  Text(_registerMode ? 'إنشاء حساب جديد' : 'مرحباً بعودتك',
-                    style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+                  const Text('الدخول أو إنشاء حساب',
+                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 20),
                   TextField(
                     controller: _email,
@@ -596,9 +584,7 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
                   TextField(
                     controller: _password,
                     obscureText: _obscurePassword,
-                    autofillHints: _registerMode
-                        ? const [AutofillHints.newPassword]
-                        : const [AutofillHints.password],
+                    autofillHints: const [AutofillHints.password],
                     decoration: InputDecoration(
                       labelText: 'كلمة المرور',
                       prefixIcon: const Icon(Icons.lock_outline),
@@ -609,18 +595,6 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
                       ),
                     ),
                   ),
-                  if (_registerMode) ...[
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _confirmPassword,
-                      obscureText: true,
-                      decoration: const InputDecoration(
-                        labelText: 'تأكيد كلمة المرور',
-                        prefixIcon: Icon(Icons.lock_reset_outlined),
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ],
                   const SizedBox(height: 18),
                   SizedBox(
                     width: double.infinity,
@@ -631,30 +605,12 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
                       child: _busy
                           ? const SizedBox(width: 22, height: 22,
                               child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : Text(_registerMode ? 'إنشاء الحساب' : 'تسجيل الدخول'),
+                          : const Text('متابعة'),
                     ),
                   ),
-                  if (_pendingConfirmationEmail != null) ...[
-                    const SizedBox(height: 10),
-                    TextButton.icon(
-                      onPressed: _busy ? null : _resendConfirmation,
-                      icon: const Icon(Icons.mark_email_unread_outlined),
-                      label: const Text('إعادة إرسال رسالة التأكيد'),
-                    ),
-                  ],
                   const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: _busy ? null : () => setState(() {
-                      _registerMode = !_registerMode;
-                      _pendingConfirmationEmail = null;
-                    }),
-                    child: Text(_registerMode
-                        ? 'لديك حساب؟ تسجيل الدخول'
-                        : 'ليس لديك حساب؟ إنشاء حساب جديد'),
-                  ),
-                  const SizedBox(height: 6),
                   const Text(
-                    'تأكيد البريد الإلكتروني مطلوب قبل استخدام الحساب.',
+                    'اكتب بريدك وكلمة المرور؛ إذا كان الحساب موجوداً سيتم الدخول، وإذا لم يكن موجوداً سيتم إنشاؤه.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 11, color: Colors.blueGrey),
                   ),
