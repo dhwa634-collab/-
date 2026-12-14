@@ -248,6 +248,21 @@ class _StudentWelcomeScreenState extends State<StudentWelcomeScreen> {
                           ),
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      SizedBox(width: double.infinity, height: 54,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFFD4E1F5),
+                            side: const BorderSide(color: Color(0xFF91A9C9)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                          ),
+                          onPressed: () => Navigator.push(context, MaterialPageRoute(
+                            builder: (_) => const StudentEmailAuthScreen(returnToCaller: true),
+                          )),
+                          icon: const Icon(Icons.email_outlined),
+                          label: const Text('الدخول بالبريد الإلكتروني'),
+                        ),
+                      ),
                       const SizedBox(height: 18),
                       const Text(
                         'سجّل الدخول حتى نحفظ بياناتك الدراسية ونجهّز حسابك.',
