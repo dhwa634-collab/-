@@ -511,7 +511,8 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
           _message('يجب إيقاف Confirm email من إعدادات Supabase حتى يدخل الحساب مباشرةً دون رسالة.');
           return;
         }
-        if (!loginMessage.contains('invalid_login_credentials')) {
+        if (!loginMessage.contains('invalid_login_credentials') &&
+            !loginMessage.contains('invalid login credentials')) {
           rethrow;
         }
 
