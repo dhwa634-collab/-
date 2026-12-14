@@ -832,7 +832,7 @@ class _StudentGoogleLoginScreenState extends State<StudentGoogleLoginScreen> {
                       Icon(Icons.verified_user_outlined, color: Color(0xFF69B7FF)),
                       SizedBox(width: 10),
                       Expanded(child: Text('تسجيل دخول آمن ومحمي مع الحفاظ على بياناتك الدراسية.',
-                        style: TextStyle(fontSize: 12, height: 1.5, color: Color(0xFFD7E6F5))),
+                        style: TextStyle(fontSize: 12, height: 1.5, color: Color(0xFFD7E6F5)))),
                     ]),
                   ),
                   const SizedBox(height: 24),
