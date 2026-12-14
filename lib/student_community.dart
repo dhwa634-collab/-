@@ -546,7 +546,6 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const accent = Color(0xFF2868D7);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
