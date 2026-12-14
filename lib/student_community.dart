@@ -550,36 +550,62 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF2F6FC),
+        backgroundColor: const Color(0xFF081624),
         appBar: AppBar(
           title: const Text('الدخول بالبريد الإلكتروني'),
-          backgroundColor: const Color(0xFFF2F6FC),
+          backgroundColor: const Color(0xFF0D2033),
+          foregroundColor: const Color(0xFFF3F7FF),
+          iconTheme: const IconThemeData(color: Color(0xFFF3F7FF)),
+          titleTextStyle: const TextStyle(
+            color: Color(0xFFF3F7FF),
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+          ),
           elevation: 0,
         ),
         body: SafeArea(child: Center(child: SingleChildScrollView(
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: Card(
-              elevation: 6,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+              color: const Color(0xFF10263D),
+              elevation: 12,
+              shadowColor: const Color(0x66000000),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+                side: const BorderSide(color: Color(0xFF254563), width: 1),
+              ),
               child: Padding(
                 padding: const EdgeInsets.all(22),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.alternate_email_rounded, size: 54, color: accent),
+                  const Icon(Icons.alternate_email_rounded, size: 54, color: Color(0xFF69B7FF)),
                   const SizedBox(height: 14),
                   const Text('الدخول أو إنشاء حساب',
-                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Color(0xFFF3F7FF))),
                   const SizedBox(height: 20),
                   TextField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
                     textDirection: TextDirection.ltr,
                     autofillHints: const [AutofillHints.email],
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'البريد الإلكتروني',
-                      prefixIcon: Icon(Icons.email_outlined),
-                      border: OutlineInputBorder(),
+                      labelStyle: const TextStyle(color: Color(0xFFB8CBE0)),
+                      prefixIcon: const Icon(Icons.email_outlined, color: Color(0xFF80BFFF)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: Color(0xFF42617F)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: Color(0xFF42617F)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: Color(0xFF69B7FF), width: 1.6),
+                      ),
+                      filled: true,
+                      fillColor: const Color(0xFF0B1D2E),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -590,20 +616,53 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
                     decoration: InputDecoration(
                       labelText: 'كلمة المرور',
                       prefixIcon: const Icon(Icons.lock_outline),
-                      border: const OutlineInputBorder(),
+                      labelStyle: const TextStyle(color: Color(0xFFB8CBE0)),
+                      prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFF80BFFF)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: Color(0xFF42617F)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: Color(0xFF42617F)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: Color(0xFF69B7FF), width: 1.6),
+                      ),
+                      filled: true,
+                      fillColor: const Color(0xFF0B1D2E),
                       suffixIcon: IconButton(
                         onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                        color: const Color(0xFFB8CBE0),
                         icon: Icon(_obscurePassword ? Icons.visibility : Icons.visibility_off),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 6),
+                  const Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      '8 أحرف على الأقل',
+                      style: TextStyle(
+                        color: Color(0xFF9EB5CC),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   SizedBox(
                     width: double.infinity,
                     height: 52,
                     child: FilledButton(
                       onPressed: _busy ? null : _submit,
-                      style: FilledButton.styleFrom(backgroundColor: accent),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF2878D0),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        elevation: 2,
+                      ),
                       child: _busy
                           ? const SizedBox(width: 22, height: 22,
                               child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
@@ -614,7 +673,7 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
                   const Text(
                     'اكتب بريدك وكلمة المرور؛ إذا كان الحساب موجوداً سيتم الدخول، وإذا لم يكن موجوداً سيتم إنشاؤه.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 11, color: Colors.blueGrey),
+                    style: TextStyle(fontSize: 11, height: 1.55, color: Color(0xFF9EB5CC)),
                   ),
                 ]),
               ),
@@ -700,10 +759,17 @@ class _StudentGoogleLoginScreenState extends State<StudentGoogleLoginScreen> {
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: Scaffold(
-      backgroundColor: const Color(0xFFF2F6FC),
+      backgroundColor: const Color(0xFF081624),
       appBar: AppBar(
         title: const Text('تسجيل دخول الطلاب'),
-        backgroundColor: const Color(0xFFF2F6FC),
+        backgroundColor: const Color(0xFF0D2033),
+        foregroundColor: const Color(0xFFF3F7FF),
+        iconTheme: const IconThemeData(color: Color(0xFFF3F7FF)),
+        titleTextStyle: const TextStyle(
+          color: Color(0xFFF3F7FF),
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+        ),
         elevation: 0,
       ),
       body: Stack(children: [
@@ -724,9 +790,13 @@ class _StudentGoogleLoginScreenState extends State<StudentGoogleLoginScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
             child: Card(
-              elevation: 10,
-              shadowColor: const Color(0x33142D50),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+              color: const Color(0xFF10263D),
+              elevation: 14,
+              shadowColor: const Color(0x99000000),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(28),
+                side: const BorderSide(color: Color(0xFF254563), width: 1),
+              ),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 30, 24, 26),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -743,30 +813,32 @@ class _StudentGoogleLoginScreenState extends State<StudentGoogleLoginScreen> {
                   const SizedBox(height: 20),
                   const Text('أهلاً بك في مجتمع الطلاب',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: Color(0xFF142D50))),
+                    style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: Color(0xFFF3F7FF))),
                   const SizedBox(height: 10),
-                  Text('سجّل الدخول بحساب Google حتى تحفظ ملفك الشخصي وتتواصل مع زملائك في غرفة الدردشة.',
+                  const Text('اختر طريقة الدخول المناسبة لك للوصول إلى ملفك الشخصي والتواصل مع زملائك.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, height: 1.7, color: Colors.blueGrey.shade700)),
+                    style: TextStyle(fontSize: 14, height: 1.7, color: Color(0xFFB8CBE0))),
                   const SizedBox(height: 24),
                   Container(
                     padding: const EdgeInsets.all(13),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF3F7FE),
+                      color: const Color(0xFF0B1D2E),
+                      border: Border.all(color: const Color(0xFF254563)),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: const Row(children: [
-                      Icon(Icons.verified_user_outlined, color: Color(0xFF2868D7)),
+                      Icon(Icons.verified_user_outlined, color: Color(0xFF69B7FF)),
                       SizedBox(width: 10),
-                      Expanded(child: Text('دخول آمن لحسابك مع الاحتفاظ ببياناتك الدراسية.',
-                        style: TextStyle(fontSize: 12, height: 1.5))),
+                      Expanded(child: Text('تسجيل دخول آمن ومحمي مع الحفاظ على بياناتك الدراسية.',
+                        style: TextStyle(fontSize: 12, height: 1.5, color: Color(0xFFD7E6F5))),
                     ]),
                   ),
                   const SizedBox(height: 24),
                   SizedBox(width: double.infinity, height: 54,
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF2868D7),
+                        backgroundColor: const Color(0xFF2878D0),
+                        foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       ),
                       onPressed: busy ? null : signIn,
@@ -788,16 +860,18 @@ class _StudentGoogleLoginScreenState extends State<StudentGoogleLoginScreen> {
                       icon: const Icon(Icons.email_outlined),
                       label: const Text('الدخول بالبريد الإلكتروني'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF2868D7),
-                        side: const BorderSide(color: Color(0xFF2868D7)),
+                        foregroundColor: const Color(0xFFE4F1FF),
+                        backgroundColor: const Color(0xFF173A5A),
+                        side: const BorderSide(color: Color(0xFF69B7FF), width: 1.4),
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       ),
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Text('لن نطلب منك كلمة مرور Google داخل التطبيق.',
+                  const Text('تسجيل دخول آمن ومحمي',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 11, color: Colors.blueGrey.shade500)),
+                    style: TextStyle(fontSize: 11, color: Color(0xFF9EB5CC), fontWeight: FontWeight.w600)),
                 ]),
               ),
             ),
