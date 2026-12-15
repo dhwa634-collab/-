@@ -472,6 +472,29 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
     super.dispose();
   }
 
+  Future<void> _sendPasswordReset() async {
+    final email = _email.text.trim().toLowerCase();
+    if (!email.contains('@') || !email.contains('.') || email.contains(' ')) {
+      _message('أدخل بريدك الإلكتروني أولاً.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await _db.auth.resetPasswordForEmail(
+        email,
+        redirectTo: 'com.fitna.game://auth-callback',
+      );
+      _message('إذا كان البريد مسجلاً، فستصلك رسالة لاستعادة كلمة المرور. افتح الرابط للعودة إلى التطبيق.');
+    } on AuthException catch (error) {
+      _message('تعذر إرسال رسالة الاستعادة: ${error.message}');
+    } catch (error) {
+      debugPrint('Password recovery request failed: $error');
+      _message('تعذر إرسال رسالة الاستعادة. تحقق من الإنترنت وحاول مجدداً.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   void _message(String value) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -653,7 +676,18 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _busy ? null : _sendPasswordReset,
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFF80BFFF),
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                      ),
+                      child: const Text('نسيت كلمة المرور؟'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
                     height: 52,
@@ -685,6 +719,177 @@ class _StudentEmailAuthScreenState extends State<StudentEmailAuthScreen> {
       ),
     );
   }
+}
+
+
+class StudentPasswordRecoveryScreen extends StatefulWidget {
+  const StudentPasswordRecoveryScreen({super.key});
+
+  @override
+  State<StudentPasswordRecoveryScreen> createState() =>
+      _StudentPasswordRecoveryScreenState();
+}
+
+class _StudentPasswordRecoveryScreenState
+    extends State<StudentPasswordRecoveryScreen> {
+  final _password = TextEditingController();
+  final _confirmPassword = TextEditingController();
+  bool _busy = false;
+  bool _obscurePassword = true;
+  bool _obscureConfirmation = true;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _confirmPassword.dispose();
+    super.dispose();
+  }
+
+  Future<void> _savePassword() async {
+    final password = _password.text;
+    if (password.length < 8) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('كلمة المرور يجب أن تكون 8 أحرف على الأقل.'),
+      ));
+      return;
+    }
+    if (password != _confirmPassword.text) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('كلمتا المرور غير متطابقتين.'),
+      ));
+      return;
+    }
+
+    setState(() => _busy = true);
+    try {
+      await _db.auth.updateUser(UserAttributes(password: password));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('تم تحديث كلمة المرور للحساب نفسه بنجاح.'),
+      ));
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } on AuthException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('تعذر تحديث كلمة المرور: ${error.message}'),
+      ));
+    } catch (error) {
+      debugPrint('Password recovery update failed: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('تعذر تحديث كلمة المرور. حاول مرة ثانية.'),
+      ));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      backgroundColor: const Color(0xFF081624),
+      appBar: AppBar(
+        title: const Text('تعيين كلمة مرور جديدة'),
+        backgroundColor: const Color(0xFF0D2033),
+        foregroundColor: const Color(0xFFF3F7FF),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(22),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Card(
+                color: const Color(0xFF10263D),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  side: const BorderSide(color: Color(0xFF254563)),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(22),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.lock_reset_rounded,
+                        size: 54, color: Color(0xFF69B7FF)),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'أنشئ كلمة مرور جديدة',
+                        style: TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFFF3F7FF),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      TextField(
+                        controller: _password,
+                        obscureText: _obscurePassword,
+                        style: const TextStyle(color: Color(0xFFF3F7FF)),
+                        decoration: InputDecoration(
+                          labelText: 'كلمة المرور الجديدة',
+                          prefixIcon: const Icon(Icons.lock_outline),
+                          suffixIcon: IconButton(
+                            onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
+                            icon: Icon(_obscurePassword
+                              ? Icons.visibility : Icons.visibility_off),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _confirmPassword,
+                        obscureText: _obscureConfirmation,
+                        style: const TextStyle(color: Color(0xFFF3F7FF)),
+                        decoration: InputDecoration(
+                          labelText: 'تأكيد كلمة المرور',
+                          prefixIcon: const Icon(Icons.lock_outline),
+                          suffixIcon: IconButton(
+                            onPressed: () => setState(
+                              () => _obscureConfirmation = !_obscureConfirmation,
+                            ),
+                            icon: Icon(_obscureConfirmation
+                              ? Icons.visibility : Icons.visibility_off),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Align(
+                        alignment: Alignment.centerRight,
+                        child: Text('8 أحرف على الأقل',
+                          style: TextStyle(
+                            color: Color(0xFF9EB5CC), fontSize: 11,
+                          )),
+                      ),
+                      const SizedBox(height: 18),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: FilledButton(
+                          onPressed: _busy ? null : _savePassword,
+                          child: _busy
+                            ? const SizedBox(
+                                width: 22, height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white,
+                                ),
+                              )
+                            : const Text('حفظ كلمة المرور'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class StudentGoogleLoginScreen extends StatelessWidget {
