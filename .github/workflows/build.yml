@@ -231,8 +231,8 @@ jobs:
           AAB="build/app/outputs/bundle/release/app-release.aab"
           test -s "$AAB" || { echo "::error::Release App Bundle was not generated."; exit 1; }
           CERT_INFO="$(keytool -printcert -jarfile "$AAB")"
-          printf '%s\\n' "$CERT_INFO"
-          AAB_SHA1="$(printf '%s\\n' "$CERT_INFO" | sed -n 's/^[[:space:]]*SHA1:[[:space:]]*//p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          printf '%s\n' "$CERT_INFO"
+          AAB_SHA1="$(printf '%s\n' "$CERT_INFO" | sed -n 's/^[[:space:]]*SHA1:[[:space:]]*//p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')"
           EXPECTED_ANDROID_SHA1="43ACCB26091F9CF94830688F59C7181E8ACE91E5"
           if [ "$AAB_SHA1" != "$EXPECTED_ANDROID_SHA1" ]; then
             echo "::error::The generated App Bundle is not signed with the registered upload certificate."
