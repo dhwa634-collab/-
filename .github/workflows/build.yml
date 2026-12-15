@@ -89,7 +89,7 @@ jobs:
           if "com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" not in content:
               content = content.replace("</application>", receivers + chr(10) + "    </application>", 1)
           activity_match = re.search(
-              r'<activity\\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>',
+              r'<activity\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>',
               content,
           )
           if not activity_match:
