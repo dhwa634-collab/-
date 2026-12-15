@@ -123,23 +123,19 @@ jobs:
           activity_end = content.find("</activity>", activity_match.start() + len(activity_tag))
           if activity_end < 0:
               raise SystemExit("MainActivity closing tag was not found")
-          deep_link_filter = """
+          for callback_host in ("auth-callback", "login-callback"):
+              deep_link_filter = f"""
                   <intent-filter>
                       <action android:name="android.intent.action.VIEW" />
                       <category android:name="android.intent.category.DEFAULT" />
                       <category android:name="android.intent.category.BROWSABLE" />
-                      <data android:scheme="com.fitna.game" android:host="login-callback" />
+                      <data android:scheme="com.fitna.game" android:host="{callback_host}" />
                   </intent-filter>
-          """
-          if 'android:scheme="com.fitna.game"' in content:
-              content = re.sub(
-                  r'<data(?=[^>]*android:scheme="com\.fitna\.game")[^>]*/>',
-                  '<data android:scheme="com.fitna.game" android:host="login-callback" />',
-                  content,
-                  count=1,
-              )
-          else:
-              content = content[:activity_end] + deep_link_filter + content[activity_end:]
+              """
+              callback_marker = f'android:scheme="com.fitna.game" android:host="{callback_host}"'
+              if callback_marker not in content:
+                  content = content[:activity_end] + deep_link_filter + content[activity_end:]
+                  activity_end += len(deep_link_filter)
           manifest.write_text(content)
           gradle_kts = Path("android/app/build.gradle.kts")
           gradle_groovy = Path("android/app/build.gradle")
