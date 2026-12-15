@@ -133,7 +133,7 @@ jobs:
           """
           if 'android:scheme="com.fitna.game"' in content:
               content = re.sub(
-                  r'<data(?=[^>]*android:scheme="com\\.fitna\\.game")[^>]*/>',
+                  r'<data(?=[^>]*android:scheme="com\.fitna\.game")[^>]*/>',
                   '<data android:scheme="com.fitna.game" android:host="login-callback" />',
                   content,
                   count=1,
