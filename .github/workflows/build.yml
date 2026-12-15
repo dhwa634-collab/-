@@ -267,7 +267,27 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: flutter build apk --release
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4; do
+            LOG_FILE="$RUNNER_TEMP/flutter-build-$attempt.log"
+            echo "Starting release APK build (attempt $attempt/4)"
+            if flutter build apk --release 2>&1 | tee "$LOG_FILE"; then
+              exit 0
+            fi
+            if ! grep -Eqi '429|Too Many Requests' "$LOG_FILE"; then
+              echo "::error::Release APK build failed for a reason other than Maven Central rate limiting."
+              exit 1
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              WAIT_SECONDS=$((attempt * 30))
+              echo "Maven Central rate limit detected; retrying in $WAIT_SECONDS seconds."
+              sleep "$WAIT_SECONDS"
+            fi
+          done
+          echo "::error::Release APK build still receives HTTP 429 after 4 attempts."
+          exit 1
       - name: Print release APK signing certificate SHA-1
         run: |
           APK="build/app/outputs/flutter-apk/app-release.apk"
