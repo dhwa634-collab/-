@@ -140,7 +140,7 @@ class StudentWelcomeScreen extends StatefulWidget {
 }
 
 class _StudentWelcomeScreenState extends State<StudentWelcomeScreen> {
-  bool _googleBusy = false;
+  bool _facebookBusy = false;
 
   @override
   Widget build(BuildContext context) {
@@ -221,15 +221,30 @@ class _StudentWelcomeScreenState extends State<StudentWelcomeScreen> {
                               borderRadius: BorderRadius.circular(18),
                             ),
                           ),
-                          onPressed: _googleBusy ? null : () async {
-                            setState(() => _googleBusy = true);
+                          onPressed: _facebookBusy ? null : () async {
+                            setState(() => _facebookBusy = true);
                             try {
-                              await signInWithGoogleAccount(context);
+                              await Supabase.instance.client.auth.signInWithOAuth(
+                                OAuthProvider.facebook,
+                                redirectTo: 'com.fitna.game://auth-callback',
+                              );
+                            } on AuthException catch (error) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('تعذر تسجيل الدخول عبر Facebook: ${error.message}')),
+                                );
+                              }
+                            } catch (error) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('تعذر فتح تسجيل الدخول عبر Facebook. تحقق من إعدادات الاتصال وحاول مجدداً.')),
+                                );
+                              }
                             } finally {
-                              if (mounted) setState(() => _googleBusy = false);
+                              if (mounted) setState(() => _facebookBusy = false);
                             }
                           },
-                          icon: _googleBusy
+                          icon: _facebookBusy
                               ? const SizedBox(
                                   width: 25,
                                   height: 25,
@@ -238,9 +253,9 @@ class _StudentWelcomeScreenState extends State<StudentWelcomeScreen> {
                                     color: Colors.white,
                                   ),
                                 )
-                              : const Icon(Icons.g_mobiledata_rounded, size: 32),
+                              : const Icon(Icons.facebook_rounded, size: 28),
                           label: Text(
-                            _googleBusy ? 'جارٍ اختيار حساب Google...' : 'تسجيل الدخول بحساب Google',
+                            _facebookBusy ? 'جارٍ الاتصال بـ Facebook...' : 'تسجيل الدخول بحساب Facebook',
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w900,
@@ -281,7 +296,7 @@ class _StudentWelcomeScreenState extends State<StudentWelcomeScreen> {
                       ),
                       const SizedBox(height: 6),
                       const Text(
-                        'تسجيل آمن عبر Google',
+                        'تسجيل آمن عبر Facebook',
                         style: TextStyle(
                           color: Color(0xFF91A9C9),
                           fontSize: 11,
