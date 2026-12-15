@@ -114,7 +114,13 @@ jobs:
           )
           if not activity_match:
               raise SystemExit("MainActivity was not found in the generated Android manifest")
-          activity_end = content.find("</activity>", activity_match.end())
+          activity_tag = activity_match.group(0)
+          if re.search(r'android:launchMode="[^"]*"', activity_tag):
+              activity_tag = re.sub(r'android:launchMode="[^"]*"', 'android:launchMode="singleTop"', activity_tag, count=1)
+          else:
+              activity_tag = activity_tag[:-1] + ' android:launchMode="singleTop">'
+          content = content[:activity_match.start()] + activity_tag + content[activity_match.end():]
+          activity_end = content.find("</activity>", activity_match.start() + len(activity_tag))
           if activity_end < 0:
               raise SystemExit("MainActivity closing tag was not found")
           deep_link_filter = """
@@ -122,10 +128,17 @@ jobs:
                       <action android:name="android.intent.action.VIEW" />
                       <category android:name="android.intent.category.DEFAULT" />
                       <category android:name="android.intent.category.BROWSABLE" />
-                      <data android:scheme="com.fitna.game" android:host="auth-callback" />
+                      <data android:scheme="com.fitna.game" android:host="login-callback" />
                   </intent-filter>
           """
-          if 'android:scheme="com.fitna.game"' not in content:
+          if 'android:scheme="com.fitna.game"' in content:
+              content = re.sub(
+                  r'<data(?=[^>]*android:scheme="com\\.fitna\\.game")[^>]*/>',
+                  '<data android:scheme="com.fitna.game" android:host="login-callback" />',
+                  content,
+                  count=1,
+              )
+          else:
               content = content[:activity_end] + deep_link_filter + content[activity_end:]
           manifest.write_text(content)
           gradle_kts = Path("android/app/build.gradle.kts")
