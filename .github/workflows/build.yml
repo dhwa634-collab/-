@@ -33,6 +33,26 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Install Android NDK with clean retry
+        shell: bash
+        run: |
+          set -euo pipefail
+          NDK_VERSION="28.2.13676358"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER" || { echo "::error::Android sdkmanager was not found"; exit 1; }
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          rm -rf "$ANDROID_HOME/ndk/$NDK_VERSION" "$ANDROID_HOME/.temp"
+          for attempt in 1 2 3; do
+            echo "Installing Android NDK $NDK_VERSION (attempt $attempt/3)"
+            if "$SDKMANAGER" --install "ndk;$NDK_VERSION"; then
+              test -d "$ANDROID_HOME/ndk/$NDK_VERSION" || { echo "::error::NDK installation directory is missing"; exit 1; }
+              exit 0
+            fi
+            rm -rf "$ANDROID_HOME/ndk/$NDK_VERSION" "$ANDROID_HOME/.temp"
+            if [ "$attempt" -lt 3 ]; then sleep 10; fi
+          done
+          echo "::error::Android NDK installation failed after 3 clean attempts"
+          exit 1
       - name: Generate Android project
         run: flutter create --platforms=android --project-name game --org com.fitna .
       - name: Configure Gradle repositories with Maven Central mirror
