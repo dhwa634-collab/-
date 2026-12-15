@@ -88,6 +88,25 @@ jobs:
           """
           if "com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" not in content:
               content = content.replace("</application>", receivers + chr(10) + "    </application>", 1)
+          activity_match = re.search(
+              r'<activity\\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>',
+              content,
+          )
+          if not activity_match:
+              raise SystemExit("MainActivity was not found in the generated Android manifest")
+          activity_end = content.find("</activity>", activity_match.end())
+          if activity_end < 0:
+              raise SystemExit("MainActivity closing tag was not found")
+          deep_link_filter = """
+                  <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <category android:name="android.intent.category.BROWSABLE" />
+                      <data android:scheme="com.fitna.game" android:host="auth-callback" />
+                  </intent-filter>
+          """
+          if 'android:scheme="com.fitna.game"' not in content:
+              content = content[:activity_end] + deep_link_filter + content[activity_end:]
           manifest.write_text(content)
           gradle_kts = Path("android/app/build.gradle.kts")
           gradle_groovy = Path("android/app/build.gradle")
