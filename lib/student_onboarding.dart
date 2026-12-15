@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'academic_stages.dart';
 import 'student_community.dart';
@@ -226,7 +227,8 @@ class _StudentWelcomeScreenState extends State<StudentWelcomeScreen> {
                             try {
                               await Supabase.instance.client.auth.signInWithOAuth(
                                 OAuthProvider.facebook,
-                                redirectTo: 'com.fitna.game://auth-callback',
+                                redirectTo: 'com.fitna.game://login-callback',
+                                authScreenLaunchMode: LaunchMode.externalApplication,
                               );
                             } on AuthException catch (error) {
                               if (context.mounted) {
