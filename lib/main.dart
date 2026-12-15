@@ -857,6 +857,8 @@ class Shell extends StatefulWidget {const Shell({super.key}); @override State<Sh
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
   int tab=0;
   StreamSubscription<List<Map<String,dynamic>>>? _notificationSubscription;
+  StreamSubscription<AuthState>? _authRecoverySubscription;
+  bool _passwordRecoveryRouteOpen = false;
   final Set<String> _seenNotificationIds = {};
   late final DateTime _notificationStartedAt;
   OverlayEntry? _liveBannerEntry;
@@ -870,6 +872,27 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _authRecoverySubscription =
+        Supabase.instance.client.auth.onAuthStateChange.listen((state) {
+      if (state.event != AuthChangeEvent.passwordRecovery ||
+          !mounted ||
+          _passwordRecoveryRouteOpen) {
+        return;
+      }
+      _passwordRecoveryRouteOpen = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) {
+          _passwordRecoveryRouteOpen = false;
+          return;
+        }
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => const StudentPasswordRecoveryScreen(),
+          ),
+        );
+        _passwordRecoveryRouteOpen = false;
+      });
+    });
     _notificationStartedAt = DateTime.now().toUtc();
     StudyNotificationService.instance.onNotificationTap = _handleNotificationTap;
     StudyNotificationService.instance.onAppResumed();
@@ -1097,6 +1120,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   void dispose() {
     _notificationSubscription?.cancel();
+    _authRecoverySubscription?.cancel();
     _connectivityTimer?.cancel();
     _hideLiveBanner();
     StudyNotificationService.instance.onNotificationTap = null;
