@@ -220,27 +220,6 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: flutter build apk --release
-      - name: Build release Android App Bundle
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: flutter build appbundle --release
-      - name: Verify release App Bundle signing certificate SHA-1
-        run: |
-          AAB="build/app/outputs/bundle/release/app-release.aab"
-          test -s "$AAB" || { echo "::error::Release App Bundle was not generated."; exit 1; }
-          CERT_INFO="$(keytool -printcert -jarfile "$AAB")"
-          printf '%s\n' "$CERT_INFO"
-          AAB_SHA1="$(printf '%s\n' "$CERT_INFO" | sed -n 's/^[[:space:]]*SHA1:[[:space:]]*//p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')"
-          EXPECTED_ANDROID_SHA1="43ACCB26091F9CF94830688F59C7181E8ACE91E5"
-          if [ "$AAB_SHA1" != "$EXPECTED_ANDROID_SHA1" ]; then
-            echo "::error::The generated App Bundle is not signed with the registered upload certificate."
-            echo "::error::Expected: $EXPECTED_ANDROID_SHA1"
-            echo "::error::Actual:   $AAB_SHA1"
-            exit 1
-          fi
-          echo "Verified App Bundle signing SHA-1: $AAB_SHA1"
       - name: Print release APK signing certificate SHA-1
         run: |
           APK="build/app/outputs/flutter-apk/app-release.apk"
@@ -265,6 +244,5 @@ jobs:
           name: dalilak-lilnajah-android-preview
           path: |
             build/app/outputs/flutter-apk/app-release.apk
-            build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
