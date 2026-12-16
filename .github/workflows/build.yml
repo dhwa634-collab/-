@@ -123,7 +123,7 @@ jobs:
           activity_end = content.find("</activity>", activity_match.start() + len(activity_tag))
           if activity_end < 0:
               raise SystemExit("MainActivity closing tag was not found")
-          for callback_host in ("auth-callback", "login-callback"):
+          for callback_host in ("auth-callback",):
               deep_link_filter = f"""
                   <intent-filter>
                       <action android:name="android.intent.action.VIEW" />
