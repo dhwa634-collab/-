@@ -55,6 +55,27 @@ jobs:
           exit 1
       - name: Generate Android project
         run: flutter create --platforms=android --project-name game --org com.fitna .
+      - name: Keep Android Gradle compatibility for current Flutter plugins
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("android/gradle.properties")
+          content = path.read_text() if path.exists() else ""
+          settings = {
+              "android.newDsl": "false",
+              "android.builtInKotlin": "false",
+          }
+          for key, value in settings.items():
+              pattern = rf"(?m)^\\s*{re.escape(key)}\\s*=.*$"
+              line = f"{key}={value}"
+              if re.search(pattern, content):
+                  content = re.sub(pattern, line, content)
+              else:
+                  content = content.rstrip() + "\\n" + line + "\\n"
+          path.write_text(content)
+          PY
       - name: Configure Gradle repositories with Maven Central mirror
         run: |
           python3 - <<'PY'
