@@ -231,15 +231,17 @@ class _StudentWelcomeScreenState extends State<StudentWelcomeScreen> {
                                 authScreenLaunchMode: LaunchMode.externalApplication,
                               );
                             } on AuthException catch (error) {
+                              debugPrint('Facebook OAuth AuthException: $error');
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('تعذر تسجيل الدخول عبر Facebook: ${error.message}')),
+                                  SnackBar(content: Text('فشل تسجيل الدخول عبر Facebook: ${error.message}')),
                                 );
                               }
                             } catch (error) {
+                              debugPrint('Facebook OAuth error: $error');
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('تعذر فتح تسجيل الدخول عبر Facebook. تحقق من إعدادات الاتصال وحاول مجدداً.')),
+                                  SnackBar(content: Text('فشل تسجيل الدخول عبر Facebook: $error')),
                                 );
                               }
                             } finally {
