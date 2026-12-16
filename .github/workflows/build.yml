@@ -59,22 +59,23 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
 
           path = Path("android/gradle.properties")
-          content = path.read_text() if path.exists() else ""
+          lines = path.read_text().splitlines() if path.exists() else []
           settings = {
               "android.newDsl": "false",
               "android.builtInKotlin": "false",
           }
           for key, value in settings.items():
-              pattern = rf"(?m)^\\s*{re.escape(key)}\\s*=.*$"
-              line = f"{key}={value}"
-              if re.search(pattern, content):
-                  content = re.sub(pattern, line, content)
+              prefix = key + "="
+              indexes = [i for i, line in enumerate(lines) if line.strip().startswith(prefix)]
+              if indexes:
+                  lines[indexes[0]] = prefix + value
+                  for index in reversed(indexes[1:]):
+                      del lines[index]
               else:
-                  content = content.rstrip() + "\\n" + line + "\\n"
-          path.write_text(content)
+                  lines.append(prefix + value)
+          path.write_text("\n".join(lines) + "\n")
           PY
       - name: Configure Gradle repositories with Maven Central mirror
         run: |
