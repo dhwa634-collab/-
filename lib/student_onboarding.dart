@@ -141,8 +141,6 @@ class StudentWelcomeScreen extends StatefulWidget {
 }
 
 class _StudentWelcomeScreenState extends State<StudentWelcomeScreen> {
-  bool _facebookBusy = false;
-
   @override
   Widget build(BuildContext context) {
     const accent = Color(0xFF3479E8);
@@ -211,63 +209,6 @@ class _StudentWelcomeScreenState extends State<StudentWelcomeScreen> {
                         ),
                       ),
                       const SizedBox(height: 38),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 58,
-                        child: FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: accent,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                          ),
-                          onPressed: _facebookBusy ? null : () async {
-                            setState(() => _facebookBusy = true);
-                            try {
-                              await Supabase.instance.client.auth.signInWithOAuth(
-                                OAuthProvider.facebook,
-                                redirectTo: 'com.fitna.game://login-callback',
-                                authScreenLaunchMode: LaunchMode.externalApplication,
-                              );
-                            } on AuthException catch (error) {
-                              debugPrint('Facebook OAuth AuthException: $error');
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('فشل تسجيل الدخول عبر Facebook: ${error.message}')),
-                                );
-                              }
-                            } catch (error) {
-                              debugPrint('Facebook OAuth error: $error');
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('فشل تسجيل الدخول عبر Facebook: $error')),
-                                );
-                              }
-                            } finally {
-                              if (mounted) setState(() => _facebookBusy = false);
-                            }
-                          },
-                          icon: _facebookBusy
-                              ? const SizedBox(
-                                  width: 25,
-                                  height: 25,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Icon(Icons.facebook_rounded, size: 28),
-                          label: Text(
-                            _facebookBusy ? 'جارٍ الاتصال بـ Facebook...' : 'تسجيل الدخول بحساب Facebook',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
                       SizedBox(width: double.infinity, height: 54,
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
@@ -299,13 +240,6 @@ class _StudentWelcomeScreenState extends State<StudentWelcomeScreen> {
                         size: 18,
                       ),
                       const SizedBox(height: 6),
-                      const Text(
-                        'تسجيل آمن عبر Facebook',
-                        style: TextStyle(
-                          color: Color(0xFF91A9C9),
-                          fontSize: 11,
-                        ),
-                      ),
                     ],
                   ),
                 ),
