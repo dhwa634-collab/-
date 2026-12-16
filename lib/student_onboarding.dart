@@ -143,7 +143,6 @@ class StudentWelcomeScreen extends StatefulWidget {
 class _StudentWelcomeScreenState extends State<StudentWelcomeScreen> {
   @override
   Widget build(BuildContext context) {
-    const accent = Color(0xFF3479E8);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
